@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Colours taken from Budget_Sheet_Final.xlsx */
+@theme {
+  --color-plum: #6E2F4A;
+  --color-plum-dark: #57243A;
+  --color-band: #EFE4E8;
+  --color-band-strong: #D9CCD2;
+  --color-total: #F3F1F1;
+  --color-ink: #262626;
+  --color-muted: #7F7F7F;
+  --color-faint: #A6A6A6;
+  --color-input: #C2185B;
+  --color-over: #B5473A;
+  --color-bad: #C00000;
+  --color-bad-bg: #FBEAEA;
+  --color-good: #12501A;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Aptos, "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+input, button, select { font: inherit; color: inherit; }
+input { font-size: 16px; } /* stops iPhone zooming into fields */
+}
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet-panel { animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet-backdrop { animation: fade-in 0.18s ease-out; }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
+.pt-safe { padding-top: max(env(safe-area-inset-top), 10px); }
+.tnum { font-variant-numeric: tabular-nums; }
