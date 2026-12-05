@@ -1,4 +1,4 @@
-// Sections 7–10 vs the Excel sheet. Uses the sheet's own counting rule ('salaryEntered') so numbers are comparable,
+// Sections 7–10 vs the Excel sheet. The sheet now uses the app's rules (closed months, cash view from Dec '26),
 // then checks what the app's 'closed' rule changes.
 import { expect, it } from 'vitest'
 import { computeAll } from './month'
@@ -7,12 +7,11 @@ import { describeSheet, loadExpected, loadSeed, loadSpot } from './testdata'
 
 describeSheet('dashboard, plan, debts, advisor vs Budget_Sheet_Final.xlsx', () => {
   const data = loadSeed()
-  data.settings.cashViewFromMonthId = undefined // compare in the sheet's own terms
   const exp = loadExpected()
   const c = computeAll(data)
-  const dash0 = computeDashboard(data, c, 'salaryEntered')
+  const dash0 = computeDashboard(data, c, 'closed')
   const plan = computePlan(data, dash0)
-  const dash = computeDashboard(data, c, 'salaryEntered', plan.planByCat)
+  const dash = computeDashboard(data, c, 'closed', plan.planByCat)
   const debts = computeDebts(data.debts, '2026-11-28')
   const nameToId = Object.fromEntries(data.categories.map((x) => [x.name, x.id]))
 
@@ -24,7 +23,7 @@ describeSheet('dashboard, plan, debts, advisor vs Budget_Sheet_Final.xlsx', () =
   }
 
   it('dashboard totals and averages match every row', () => {
-    expect(dash.countedCount).toBe(12)
+    expect(dash.countedCount).toBe(data.months.filter((m) => m.closed && m.id >= data.settings.countedFromMonthId).length)
     let compared = 0
     for (const [label, v] of Object.entries(exp.dashboard) as [string, { total: number | null; avg: number | null }][]) {
       const key = LABEL_TO_ROW[label] ?? (nameToId[label] ? `cat:${nameToId[label]}` : undefined)
@@ -75,7 +74,7 @@ describeSheet('dashboard, plan, debts, advisor vs Budget_Sheet_Final.xlsx', () =
     }
   })
 
-  it('advisor numbers match (card bill = Nov total due, as in the sheet)', () => {
+  it('advisor numbers match (sheet D9 still points at Nov; the app uses the latest month)', () => {
     const adv = computeAdvisor(data, dash, plan, debts, c.byId['2026-11'].totalCardDue)
     const A = exp.advisor
     const pairs: [string, number][] = [
@@ -84,10 +83,13 @@ describeSheet('dashboard, plan, debts, advisor vs Budget_Sheet_Final.xlsx', () =
       ['D16', adv.oneOffYear], ['D17', adv.oneOffPerMonth],
       ['D22', adv.cuts[0].saves], ['D23', adv.cuts[1].saves], ['D24', adv.cuts[2].saves], ['D25', adv.cuts[3].saves],
       ['D26', adv.cuts[4].saves], ['D27', adv.totalSaves], ['D32', adv.afterChanges], ['D33', adv.debtPayback],
-      ['D34', adv.leftover], ['D35', adv.monthsToClearCard as number],
+      ['D34', adv.leftover],
       ['D38', adv.salaryDay.sadqa], ['D41', adv.salaryDay.funFund], ['D42', adv.salaryDay.debt], ['D43', adv.salaryDay.spendingMoney],
     ]
     for (const [cell, v] of pairs) expect(v, cell).toBeCloseTo(A[cell], 4)
+    // D35 is a number of months, or the text "not yet" when the changes aren't enough
+    if (typeof A.D35 === 'number') expect(adv.monthsToClearCard as number).toBeCloseTo(A.D35, 4)
+    else expect(adv.monthsToClearCard).toBe('not yet')
     expect(adv.kfcVisits).toBe(A.C15)
   })
 

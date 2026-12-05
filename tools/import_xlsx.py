@@ -33,6 +33,24 @@ def num(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
 
 
+def label_rows(ws, col, first_row=1, last_row=120):
+    """Map each label in a column to its row (first occurrence), so the importer survives inserted rows."""
+    out = {}
+    for r in range(first_row, last_row + 1):
+        v = ws[f"{col}{r}"].value
+        if isinstance(v, str) and v.strip() and v.strip() not in out:
+            out[v.strip()] = r
+    return out
+
+
+def find(rows, *names, startswith=False):
+    for n in names:
+        for k, r in rows.items():
+            if (k.startswith(n) if startswith else k == n):
+                return r
+    raise KeyError(f"label not found: {names}")
+
+
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
@@ -52,8 +70,12 @@ BUCKET_MAP = {"Needs": "Needs", "Fun": "Fun", "Needs + Fun": "NeedsFun", "Invest
 ROLES = {"Fuel": "fuel", "Investments": "investments", "Kameti": "kameti", "Lent": "lent",
          "Repaid (by me)": "repaid"}
 
-dec = wv["Dec '26"]
-cat_order = [dec[f"B{r}"].value for r in list(range(18, 35)) + list(range(37, 41))]
+dec = wv[month_sheets[-1]]
+_B = label_rows(dec, "B")
+_spend_rows = list(range(find(_B, "Category") + 1, find(_B, "Total spending")))
+_saved_rows = list(range(find(_B, "Total spending") + 1, find(_B, "Total saved / loans")))
+_saved_rows = [r for r in _saved_rows if dec[f"B{r}"].value]
+cat_order = [dec[f"B{r}"].value for r in _spend_rows + _saved_rows]
 categories = []
 for i, name in enumerate(cat_order):
     group, lbucket = lists_rows[name]
@@ -65,9 +87,10 @@ for i, name in enumerate(cat_order):
 cat_id = {c["name"]: c["id"] for c in categories}
 
 # ---------- Accounts ----------
+_O = label_rows(dec, "O")
+_acc_rows = list(range(find(_O, "Bank") + 1, find(_O, "Total")))
 accounts = [{"id": slug(dec[f"O{r}"].value), "name": dec[f"O{r}"].value, "order": i, "archived": False}
-            for i, r in enumerate(range(26, 33))]
-acc_by_row = {r: slug(dec[f"O{r}"].value) for r in range(26, 33)}
+            for i, r in enumerate(_acc_rows)]
 
 PAID = {"Cash/Bank": "cash", "Credit card": "card", "Fuel card": "fuel"}
 
@@ -109,37 +132,56 @@ for seq, label in enumerate(month_sheets):
         m_entries.append((r, e))
     entries.extend(e for _, e in m_entries)
 
-    # overrides where the sheet typed a number instead of the standard formula
+    # find every row by its label (the sheet's layout can change)
+    B, O = label_rows(f, "B"), label_rows(f, "O")
+    cB = lambda *n, **k: f"C{find(B, *n, **k)}"
+    cO = lambda *n, **k: f"P{find(O, *n, **k)}"
+    acc_rows = list(range(find(O, "Bank") + 1, find(O, "Total")))
+    closed_cell = v["E1"].value if f["D1"].value == "Closed" else None
+
     month = {
         "id": mid, "label": label, "seq": seq,
-        "closed": label != month_sheets[-1],
-        "income": {k: num(v[c].value) for k, c in
-                   [("salary", "C5"), ("bonus", "C6"), ("carpool", "C7"), ("borrowed", "C9"), ("other", "C10")]},
-        "fuelAllowance": num(v["P13"].value),
-        "fuelCashedOut": num(v["P16"].value),
-        "sadqaGiven": num(v["P21"].value),
-        "card": {"statementPaid": bool(v["P9"].value)},
-        "balances": {acc_by_row[r]: num(v[f"P{r}"].value) for r in range(26, 33) if v[f"P{r}"].value is not None},
+        "closed": bool(closed_cell) if closed_cell is not None else label != month_sheets[-1],
+        "income": {k: num(v[cB(n)].value) for k, n in
+                   [("salary", "Salary"), ("bonus", "Bonus"), ("carpool", "Carpool"), ("borrowed", "Borrowed"), ("other", "Other")]},
+        "fuelAllowance": num(v[cO("Allowance")].value),
+        "fuelCashedOut": num(v[cO("Cashed out")].value),
+        "sadqaGiven": num(v[cO("Given")].value),
+        "card": {"statementPaid": bool(v[cO("Statement paid")].value)},
+        "balances": {slug(f[f"O{r}"].value): num(v[f"P{r}"].value) for r in acc_rows if f[f"O{r}"].value and v[f"P{r}"].value is not None},
     }
-    if v["P8"].value is not None:
-        month["card"]["statement"] = num(v["P8"].value)
-    if not (ftext(f["P7"].value) or "").startswith("=IF("):
-        month["card"]["billPaidOverride"] = num(v["P7"].value)
-    if "SadqaRate" not in (ftext(f["C12"].value) or ""):
-        month["sadqaOverride"] = num(v["C12"].value)
-    if not ftext(f["P19"].value):
-        month["sadqaPotOpeningOverride"] = num(v["P19"].value)
-    if not ftext(f["C53"].value):
-        month["bankLastMonthOverride"] = num(v["C53"].value)
+    if v[cO("New statement (4th)")].value is not None:
+        month["card"]["statement"] = num(v[cO("New statement (4th)")].value)
+    if not (ftext(f[cO("Bill paid this month")].value) or "").startswith("=IF("):
+        month["card"]["billPaidOverride"] = num(v[cO("Bill paid this month")].value)
+    if "SadqaRate" not in (ftext(f[cB("Sadqa", startswith=True)].value) or ""):
+        month["sadqaOverride"] = num(v[cB("Sadqa", startswith=True)].value)
+    if not ftext(f[cO("From last month")].value):
+        month["sadqaPotOpeningOverride"] = num(v[cO("From last month")].value)
+    if not ftext(f[cB("Bank last month")].value):
+        month["bankLastMonthOverride"] = num(v[cB("Bank last month")].value)
+    if "Received, counting later" in O and num(v[cO("Received, counting later")].value):
+        month["parked"] = num(v[cO("Received, counting later")].value)
+    if "Card owed at month end" in O and v[cO("Card owed at month end")].value is not None:
+        month["cardOwedAtEnd"] = num(v[cO("Card owed at month end")].value)
     months.append(month)
 
-    # expected (cached) values
-    cells = {k: v[k].value for k in
-             ["C11", "C12", "C13", "C35", "C41", "C42", "C47", "C50", "C53", "C54", "C55", "C56", "C57", "C58",
-              "C59", "P5", "P6", "P7", "P10", "P13", "P14", "P15", "P19", "P20", "P22", "P33", "P35"]}
-    cells = {k: (num(x) if not isinstance(x, str) else 0.0) for k, x in cells.items()}
-    cat_totals = {cat_id[v[f"B{r}"].value]: num(v[f"C{r}"].value) for r in list(range(18, 35)) + list(range(37, 41))}
-    cat_plans = {cat_id[v[f"B{r}"].value]: num(v[f"D{r}"].value) for r in list(range(18, 35)) + list(range(37, 41))}
+    # expected (cached) values, keyed by the original cell names the tests use
+    where = {
+        "C11": cB("Total income"), "C12": cB("Sadqa", startswith=True), "C13": cB("Money to use"),
+        "C35": cB("Total spending"), "C41": cB("Total saved / loans"), "C42": cB("Check", startswith=True),
+        "C47": cB("Left after spending"), "C50": cB("Cash left"),
+        "C53": cB("Bank last month"), "C54": cB("Money in"), "C55": cB("− Paid from bank"), "C56": cB("− Last card bill"),
+        "C57": cB("Expected in bank"), "C58": cB("Actual in bank"), "C59": cB("Difference"),
+        "P5": cO("Unpaid from last months"), "P6": cO("Card spend this month"), "P7": cO("Bill paid this month"),
+        "P10": cO("Total card bill due"), "P13": cO("Allowance"), "P14": cO("Used"), "P15": cO("Left on card"),
+        "P19": cO("From last month"), "P20": cO("Added"), "P22": cO("Pot now"), "P33": cO("Total"), "P35": cO("Free money"),
+    }
+    cells = {k: (num(v[c].value) if not isinstance(v[c].value, str) else 0.0) for k, c in where.items()}
+    cat_rows = list(range(find(B, "Category") + 1, find(B, "Total spending"))) + \
+        [r for r in range(find(B, "Total spending") + 1, find(B, "Total saved / loans")) if f[f"B{r}"].value]
+    cat_totals = {cat_id[v[f"B{r}"].value]: num(v[f"C{r}"].value) for r in cat_rows}
+    cat_plans = {cat_id[v[f"B{r}"].value]: num(v[f"D{r}"].value) for r in cat_rows}
     flags = {e["id"]: bool(v[f"J{r}"].value) for r, e in m_entries}
     expected_months[mid] = {"cells": cells, "categoryTotals": cat_totals, "categoryPlans": cat_plans,
                             "cardPaid": flags}
