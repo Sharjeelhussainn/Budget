@@ -126,7 +126,7 @@ function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
 
 
       <button onClick={() => setConfirmReset(true)} className="mt-8 w-full rounded-xl border border-line-strong py-3 text-[14px] text-bad">Start over (delete all data)</button>
-      <p className="mt-6 text-center text-[11px] text-faint">Preview build · {data.months.length} months · {data.entries.length} entries</p>
+      <p className="mt-6 text-center text-[11px] text-faint">Version {__BUILD_DATE__} · {data.months.length} months · {data.entries.length} entries</p>
 
       <NumberSheet open={edit === 'sadqa'} onClose={() => setEdit(null)} title="Sadqa rate (%)" initial={String(s.sadqaRate * 100)}
         onSave={(v) => v !== undefined && update((d) => ({ ...d, settings: { ...d.settings, sadqaRate: v / 100 } }))} />

@@ -9,6 +9,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 // `npm run build:preview`  -> one self-contained HTML file for the claude.ai preview link
 export default defineConfig(({ mode }) => ({
   base: './',
+  define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   plugins: [
     react(),
     tailwindcss(),
@@ -16,6 +17,7 @@ export default defineConfig(({ mode }) => ({
       ? [viteSingleFile()]
       : [VitePWA({
           registerType: 'autoUpdate',
+          injectRegister: false,
           includeAssets: ['apple-touch-icon.png', 'favicon.png'],
           manifest: {
             name: 'Budget',
@@ -32,7 +34,7 @@ export default defineConfig(({ mode }) => ({
               { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
             ],
           },
-          workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', '**/nunito-latin-wght-normal-*.woff2'] },
+          workbox: { skipWaiting: true, clientsClaim: true, cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', '**/nunito-latin-wght-normal-*.woff2'] },
         })]),
   ],
   test: {
