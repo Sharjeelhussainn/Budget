@@ -8,12 +8,12 @@ import { useApp } from '../store/AppContext'
 import { NumberSheet, PickerSheet } from '../ui/Pickers'
 import { QuickAddSheet } from '../ui/QuickAdd'
 import { PrimaryButton, SecondaryButton, Sheet } from '../ui/Sheet'
-import { PlanBar, Row, Section } from '../ui/Bits'
+import { CatIcon, PlanBar, Row, Section } from '../ui/Bits'
 
 type NumEdit = { title: string; initial: number | undefined; optional?: boolean; hint?: string; apply: (m: Month, v: number | undefined) => Month }
 
-export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlocked }: {
-  monthId: string; setMonthId: (id: string) => void; goBackup: () => void
+export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlocked, onBack }: {
+  monthId: string; setMonthId: (id: string) => void; goBackup: () => void; onBack?: () => void
   unlocked: Record<string, boolean>; setUnlocked: (f: (u: Record<string, boolean>) => Record<string, boolean>) => void
 }) {
   const { data, update, computed, plan, debts } = useApp()
@@ -68,10 +68,13 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
   return (
     <div className="pb-28">
       {/* header */}
-      <div className="pt-safe sticky top-0 z-20 border-b border-band bg-white/95 px-3 pb-2 backdrop-blur">
+      <div className="pt-safe sticky top-0 z-20 bg-bg/95 px-3 pb-2 backdrop-blur">
+        {onBack && (
+          <button onClick={onBack} className="-ml-1 mt-1 flex min-h-[36px] items-center gap-0.5 text-[15px] font-extrabold text-accent"><ChevronLeft size={20} />Home</button>
+        )}
         <div className="flex items-center justify-between">
           <IconBtn label="Previous month" disabled={idx <= 0} onClick={() => setMonthId(months[idx - 1].month.id)}><ChevronLeft size={22} /></IconBtn>
-          <button onClick={() => setPickMonth(true)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[18px] font-semibold text-plum active:bg-band">
+          <button onClick={() => setPickMonth(true)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[18px] font-extrabold active:bg-soft">
             {monthLong(monthId)} <ChevronDown size={16} />
           </button>
           <IconBtn label="Next month" disabled={idx >= months.length - 1} onClick={() => setMonthId(months[idx + 1].month.id)}><ChevronRight size={22} /></IconBtn>
@@ -79,7 +82,7 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
         {m.closed && (
           <div className="mt-1 flex items-center justify-center gap-2 text-[12px] text-muted">
             <Lock size={12} /> {editable ? 'Closed month, editing unlocked' : 'Closed month'}
-            <button onClick={() => setUnlocked((u) => ({ ...u, [monthId]: !u[monthId] }))} className="rounded-md border border-band-strong px-2 py-0.5 text-plum">
+            <button onClick={() => setUnlocked((u) => ({ ...u, [monthId]: !u[monthId] }))} className="rounded-md border border-line-strong px-2 py-0.5 text-accent">
               {editable ? 'Lock' : 'Edit'}
             </button>
           </div>
@@ -88,61 +91,23 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
 
       <div className="px-3">
         {warnings.map((w) => (
-          <div key={w} className="mt-2 flex items-start gap-2 rounded-lg bg-bad-bg px-3 py-2 text-[13px] text-bad"><AlertTriangle size={15} className="mt-0.5 shrink-0" />{w}</div>
+          <div key={w} className="mt-2 flex items-start gap-2 rounded-2xl bg-bad-bg px-4 py-3 text-[13px] font-bold text-bad"><AlertTriangle size={15} className="mt-0.5 shrink-0" />{w}</div>
         ))}
         {r.parkedFromLast > 0 && isLatest && (
-          <div className="mt-2 rounded-lg bg-band px-3 py-2 text-[13px] text-plum">
+          <div className="mt-2 rounded-2xl bg-warn-bg px-4 py-3 text-[13px] font-bold text-warn-ink">
             You set aside {fmt(r.parkedFromLast)} in {months[idx - 1]?.month.label} to count later. Log it now under Income → Carpool or Other.
           </div>
         )}
         {reminders.map((rm) => (
           <button key={rm.message} onClick={() => rm.action === 'startMonth' && setConfirmClose(true)}
-            className={`mt-2 flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-[13px] ${rm.tone === 'warn' ? 'bg-bad-bg text-bad' : 'bg-band text-plum'}`}>
+            className={`mt-2 flex w-full items-start gap-2 rounded-2xl px-4 py-3 text-left text-[13px] font-bold ${rm.tone === 'warn' ? 'bg-bad-bg text-bad' : 'bg-warn-bg text-warn-ink'}`}>
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />{rm.message}
           </button>
         ))}
         {needsBackup && isLatest && (
-          <button onClick={goBackup} className="mt-2 w-full rounded-lg bg-band px-3 py-2 text-left text-[13px] text-plum">
+          <button onClick={goBackup} className="mt-2 w-full rounded-2xl bg-warn-bg px-4 py-3 text-left text-[13px] font-bold text-warn-ink">
             {lastBackup ? 'Last backup was over a week ago.' : "You haven't made a backup yet."} Tap to back up.
           </button>
-        )}
-
-        {isLatest ? (
-          <div className="mt-3 rounded-2xl bg-plum px-4 py-4 text-white">
-          <div className="text-[13px] opacity-80">Money you have</div>
-          <div className={`tnum mt-0.5 text-[38px] font-semibold leading-none ${r.haveNow < 0 ? 'text-[#FFB4B4]' : ''}`}>{fmt(r.haveNow)}</div>
-          <div className="tnum mt-2 space-y-0.5 text-[12px] opacity-85">
-            <div>{r.haveNowFromBalances ? 'Bank balances' : 'Expected in bank (balances not entered)'} {fmt(r.haveNowFromBalances ? r.bankTotal : r.expectedInBank)} − card bill still owed {fmt(r.totalCardDue)}</div>
-            {isLatest && fuelNow.arriving > 0
-              ? <div>+ {fmt(fuelNow.balance)} on the fuel card now · {fmt(fuelNow.arriving)} arrives {fuelNow.arrivesOn}</div>
-              : r.fuelLeft > 0 && <div>+ {fmt(r.fuelLeft)} on the fuel card</div>}
-            {r.potNow > 0 && <div>Includes {fmt(r.potNow)} Sadqa still to give</div>}
-            {r.parked > 0 && <div>Not counting {fmt(r.parked)} received early (counting later)</div>}
-          </div>
-        </div>
-        ) : (
-          <div className="mt-3 rounded-2xl bg-plum px-4 py-4 text-white">
-            {r.endPosition ? (
-              <>
-                <div className="text-[13px] opacity-80">Where you stood at month end</div>
-                <div className={`tnum mt-0.5 text-[38px] font-semibold leading-none ${r.endPosition.value < 0 ? 'text-[#FFB4B4]' : ''}`}>{fmt(r.endPosition.value)}</div>
-                <div className="tnum mt-2 text-[12px] opacity-85">{r.endPosition.source === 'recorded'
-                  ? <>Bank {fmt(r.endPosition.bank)} − card bill owed at month end {fmt(r.endPosition.cardOwed)}</>
-                  : <>Bank {fmt(r.endPosition.bank)} − card bill paid from {r.endPosition.nextLabel} salary {fmt(r.endPosition.cardOwed)}</>}</div>
-              </>
-            ) : (
-              <>
-                <div className="text-[13px] opacity-80">{r.left < 0 ? 'This month ended short by' : 'This month ended with'}</div>
-                <div className={`tnum mt-0.5 text-[38px] font-semibold leading-none ${r.left < 0 ? 'text-[#FFB4B4]' : ''}`}>{fmt(Math.abs(r.left))}</div>
-                <div className="mt-2 text-[12px] opacity-85">Bank balances weren't recorded this month, so only the month's own result is shown.</div>
-              </>
-            )}
-            {r.endPosition && (
-              <div className="tnum mt-1 text-[12px] opacity-85">
-                {r.left < 0 ? `Salary fell short of this month's spending by ${fmt(-r.left)}` : `Salary covered this month's spending with ${fmt(r.left)} to spare`}
-              </div>
-            )}
-          </div>
         )}
 
         <Section title="Income">
@@ -165,9 +130,9 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
         </Section>
 
         <Section title={`Expenses (${entries.length})`} right={
-          <div className="flex overflow-hidden rounded-md border border-white/40 text-[12px]">
+          <div className="flex overflow-hidden rounded-full bg-card2 p-0.5 text-[12px] font-extrabold">
             {(['list', 'category'] as const).map((v) => (
-              <button key={v} onClick={() => setView(v)} className={`px-2 py-0.5 ${view === v ? 'bg-white text-plum' : 'text-white'}`}>{v === 'list' ? 'List' : 'By category'}</button>
+              <button key={v} onClick={() => setView(v)} className={`rounded-full px-2.5 py-1 ${view === v ? 'bg-brand text-white' : 'text-muted'}`}>{v === 'list' ? 'List' : 'By category'}</button>
             ))}
           </div>}>
           {entries.length === 0 && <p className="py-3 text-[14px] text-muted">No expenses yet. Tap + below to add the first one.</p>}
@@ -176,7 +141,7 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
           ))}
           {view === 'category' && grouped.map(([cid, es]) => (
             <div key={cid} className="mb-1">
-              <div className="flex justify-between bg-band px-2 py-1 text-[13px] font-semibold"><span>{catName(cid)}</span><span className="tnum">{fmt(es.reduce((s, e) => s + e.amount, 0))}</span></div>
+              <div className="mt-2 flex justify-between rounded-lg bg-card2 px-2 py-1 text-[13px] font-extrabold"><span>{catName(cid)}</span><span className="tnum">{fmt(es.reduce((s, e) => s + e.amount, 0))}</span></div>
               {es.map((e) => <EntryRow key={e.id} e={e} paid={computed.cardPaid[e.id]} shade={Math.abs(e.amount) / maxAmt} onTap={() => editable && setEditing(e)} />)}
             </div>
           ))}
@@ -187,7 +152,7 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
             const actual = r.categoryTotals[c.id] ?? 0
             const p = plan.planByCat[c.id] ?? 0
             if (actual === 0 && p === 0) return null
-            return <PlanBar key={c.id} label={c.name} actual={actual} plan={p} />
+            return <PlanBar key={c.id} id={c.id} label={c.name} actual={actual} plan={p} />
           })}
           <Row label="Total spending" value={r.totalSpending} total />
           {savedCats.map((c) => <Row key={c.id} label={c.name} value={r.categoryTotals[c.id] ?? 0} />)}
@@ -226,10 +191,10 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
           <Row label="New statement (4th)" value={m.card.statement ?? 0} input
             onTap={() => edit({ title: 'New statement (4th)', initial: m.card.statement, optional: true, apply: (x, v) => ({ ...x, card: { ...x.card, statement: v } }) })} />
           <button disabled={!editable} onClick={() => update((d) => updateMonth(d, monthId, (x) => ({ ...x, card: { ...x.card, statementPaid: !x.card.statementPaid } })))}
-            className="flex w-full items-center justify-between border-b border-band px-1 py-2.5 text-[14px]">
+            className="flex w-full items-center justify-between border-b border-line px-1 py-2.5 text-[14px]">
             <span>Statement paid</span>
-            <span className={`flex h-6 w-11 items-center rounded-full p-0.5 transition ${m.card.statementPaid ? 'bg-plum' : 'bg-band-strong'}`}>
-              <span className={`h-5 w-5 rounded-full bg-white transition ${m.card.statementPaid ? 'translate-x-5' : ''}`} />
+            <span className={`flex h-6 w-11 items-center rounded-full p-0.5 transition ${m.card.statementPaid ? 'bg-brand' : 'bg-line-strong'}`}>
+              <span className={`h-5 w-5 rounded-full bg-card transition ${m.card.statementPaid ? 'translate-x-5' : ''}`} />
             </span>
           </button>
           <Row label="Total card bill due" value={r.totalCardDue} total tone={r.totalCardDue > 0 ? 'bad' : undefined} />
@@ -260,7 +225,7 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
             onTap={() => edit({ title: 'Received, counting later', initial: m.parked, optional: true, hint: "Money already in your bank that you'll count as income next month. It won't count in this month's numbers or in Money you have.", apply: (x, v) => ({ ...x, parked: v || undefined }) })} />
           <Row label="− Card bill" value={-r.totalCardDue} />
           <Row label="Free money" value={r.freeMoney - r.parked} total />
-          <div className="mt-3 rounded-md bg-band px-2 py-1 text-[12px] font-semibold text-plum">Cash view</div>
+          <div className="mt-3 rounded-md bg-soft px-2 py-1 text-[12px] font-semibold text-accent">Cash view</div>
           <Row label="Bank last month" value={r.bankLastMonth} />
           <Row label="Money in" value={r.moneyIn} />
           <Row label="− Paid from bank" value={r.paidFromBank} />
@@ -296,18 +261,19 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
 // ---------- small pieces ----------
 
 function IconBtn({ children, label, onClick, disabled }: { children: ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
-  return <button aria-label={label} onClick={onClick} disabled={disabled} className="rounded-full p-2 text-plum active:bg-band disabled:opacity-25">{children}</button>
+  return <button aria-label={label} onClick={onClick} disabled={disabled} className="rounded-full p-2 text-accent active:bg-soft disabled:opacity-25">{children}</button>
 }
 
-function EntryRow({ e, cat, paid, shade, onTap }: { e: Entry; cat?: string; paid?: boolean; shade: number; onTap: () => void }) {
-  const badge = e.paidBy === 'card' ? (paid ? { t: 'Card · paid', c: 'text-good' } : { t: 'Card · due', c: 'text-over' }) : e.paidBy === 'fuel' ? { t: 'Fuel card', c: 'text-muted' } : null
+function EntryRow({ e, cat, paid, onTap }: { e: Entry; cat?: string; paid?: boolean; shade?: number; onTap: () => void }) {
+  const badge = e.paidBy === 'card' ? (paid ? { t: 'Card · paid', c: 'text-good' } : { t: 'Card · on bill', c: 'text-over' }) : e.paidBy === 'fuel' ? { t: 'Fuel card', c: 'text-muted' } : { t: 'Cash / bank', c: 'text-muted' }
   return (
-    <button onClick={onTap} className="flex w-full items-center justify-between border-b border-band px-1 py-2 text-left active:bg-band">
-      <span className="min-w-0 pr-2">
-        <span className="block truncate text-[14px]">{e.item || '—'}</span>
-        <span className="block text-[11px] text-muted">{cat}{cat && badge ? ' · ' : ''}{badge && <span className={badge.c}>{badge.t}</span>}{e.date ? ` · ${e.date.slice(5)}` : ''}</span>
+    <button onClick={onTap} className="flex w-full items-center gap-3 border-b border-line py-2.5 text-left last:border-0 active:opacity-70">
+      <CatIcon id={e.categoryId} size={34} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-bold">{e.item || '—'}</span>
+        <span className="block truncate text-[11px] font-semibold text-muted">{cat ? `${cat} · ` : ''}<span className={badge.c}>{badge.t}</span>{e.date ? ` · ${e.date.slice(5)}` : ''}</span>
       </span>
-      <span className="tnum shrink-0 rounded-md px-2 py-0.5 text-[14px]" style={{ background: `rgba(110,47,74,${(0.03 + 0.2 * shade).toFixed(3)})` }}>{fmt(e.amount)}</span>
+      <span className="tnum shrink-0 text-[14px] font-extrabold">{fmt(e.amount)}</span>
     </button>
   )
 }

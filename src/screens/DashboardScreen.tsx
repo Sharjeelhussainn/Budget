@@ -4,7 +4,7 @@ import { useApp } from '../store/AppContext'
 import { Section, Tile } from '../ui/Bits'
 import { BarChart, LineChart } from '../ui/Charts'
 
-export function DashboardScreen() {
+export function DashboardScreen({ embedded }: { embedded?: boolean } = {}) {
   const { data, computed, dash, plan } = useApp()
   const [range, setRange] = useState<'counted' | 'all'>('counted')
   const labels = computed.months.map((r) => r.month.label)
@@ -23,16 +23,16 @@ export function DashboardScreen() {
 
   if (dash.countedCount === 0 && range === 'counted') {
     return (
-      <div className="pt-safe px-4 pb-28">
-        <h1 className="mt-2 text-[22px] font-semibold text-plum">Dashboard</h1>
-        <p className="mt-4 rounded-xl bg-total p-4 text-[14px] leading-relaxed text-muted">Averages appear once you close your first month. Close a month from the bottom of the Month screen.</p>
+      <div className={embedded ? '' : 'pt-safe px-4 pb-28'}>
+        {!embedded && <h1 className="mt-2 text-[24px] font-extrabold">Dashboard</h1>}
+        <p className="mt-4 rounded-xl bg-card2 p-4 text-[14px] leading-relaxed text-muted">Averages appear once you close your first month. Close a month from the bottom of the Month screen.</p>
       </div>
     )
   }
 
   return (
-    <div className="pt-safe px-4 pb-28">
-      <h1 className="mt-2 text-[22px] font-semibold text-plum">Dashboard</h1>
+    <div className={embedded ? '' : 'pt-safe px-4 pb-28'}>
+      {!embedded && <h1 className="mt-2 text-[24px] font-extrabold">Dashboard</h1>}
       <p className="mt-1 text-[13px] text-muted">
         Averages over {dash.countedCount} closed months{countedLabels.length ? ` (${countedLabels[0]} – ${countedLabels[countedLabels.length - 1]})` : ''}
       </p>
@@ -44,9 +44,9 @@ export function DashboardScreen() {
         <Tile label={`Card bill due (${latest.month.label})`} value={fmt(latest.totalCardDue)} tone={latest.totalCardDue > 0 ? 'bad' : undefined} />
       </div>
 
-      <div className="mt-4 flex overflow-hidden rounded-lg border border-band-strong text-[13px]">
+      <div className="mt-4 flex overflow-hidden rounded-lg border border-line-strong text-[13px]">
         {(['counted', 'all'] as const).map((k) => (
-          <button key={k} onClick={() => setRange(k)} className={`flex-1 py-1.5 ${range === k ? 'bg-plum text-white' : 'text-plum'}`}>{k === 'counted' ? 'Closed months' : 'All months'}</button>
+          <button key={k} onClick={() => setRange(k)} className={`flex-1 py-1.5 ${range === k ? 'bg-brand text-white' : 'text-accent'}`}>{k === 'counted' ? 'Closed months' : 'All months'}</button>
         ))}
       </div>
 
@@ -57,22 +57,22 @@ export function DashboardScreen() {
       <Section title="Income, spending and left">
         <div className="pt-2">
           <LineChart title="Income vs spending vs left" labels={chartLabels} series={[
-            { name: 'Income', values: pick(dash.rows.income.values), color: '#6E2F4A' },
-            { name: 'Spending', values: pick(dash.rows.totalSpending.values), color: '#B5473A' },
-            { name: 'Left', values: pick(dash.rows.cashLeft.values), color: '#12501A' },
+            { name: 'Income', values: pick(dash.rows.income.values), color: 'var(--accent)' },
+            { name: 'Spending', values: pick(dash.rows.totalSpending.values), color: 'var(--over)' },
+            { name: 'Left', values: pick(dash.rows.cashLeft.values), color: 'var(--good)' },
           ]} />
         </div>
       </Section>
 
       <Section title="Card bill to pay">
-        <div className="pt-2"><BarChart title="Card bill to pay" labels={chartLabels} values={pick(dash.rows.cardDue.values)} color="#B5473A" /></div>
+        <div className="pt-2"><BarChart title="Card bill to pay" labels={chartLabels} values={pick(dash.rows.cardDue.values)} color="var(--over)" /></div>
       </Section>
 
       <Section title="Average spending by category">
         {avgSpendByCat.map(({ c, avg }) => (
-          <div key={c.id} className="border-b border-band px-1 py-2 text-[14px]">
+          <div key={c.id} className="border-b border-line px-1 py-2 text-[14px]">
             <div className="flex justify-between"><span>{c.name}</span><span className="tnum">{fmt(avg)}</span></div>
-            <div className="mt-1 h-1.5 rounded-full bg-band"><div className="h-full rounded-full bg-plum" style={{ width: `${Math.max(0, (avg / maxCat) * 100)}%` }} /></div>
+            <div className="mt-1 h-1.5 rounded-full bg-soft"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(0, (avg / maxCat) * 100)}%` }} /></div>
           </div>
         ))}
       </Section>
@@ -83,7 +83,7 @@ export function DashboardScreen() {
           const isInvest = data.categories.find((c) => c.id === p.categoryId)?.group === 'Investment'
           const bad = p.plan > 0 && (isInvest ? p.diff < 0 : p.diff > 0)
           return (
-          <div key={p.categoryId} className="flex items-center justify-between border-b border-band px-1 py-2 text-[14px]">
+          <div key={p.categoryId} className="flex items-center justify-between border-b border-line px-1 py-2 text-[14px]">
             <span className="min-w-0 truncate pr-2">{data.categories.find((c) => c.id === p.categoryId)?.name}</span>
             <span className="tnum shrink-0 text-right text-[13px]">
               {fmt(p.actual)} <span className="text-muted">· {fmt(p.plan)} ·</span>{' '}
@@ -127,26 +127,26 @@ function AllMonthsTable({ labels, counted, rows, savings }: { labels: string[]; 
       <table className="tnum border-separate border-spacing-0 text-[12px]">
         <thead>
           <tr>
-            <th className="sticky left-0 z-10 bg-plum px-2 py-1.5 text-left font-semibold text-white">PKR</th>
-            {labels.map((l, i) => <th key={l} className={`whitespace-nowrap bg-plum px-2 py-1.5 text-right font-semibold text-white ${counted[i] ? '' : 'opacity-70'}`}>{l}</th>)}
-            <th className="bg-plum-dark px-2 py-1.5 text-right font-semibold text-white">Total</th>
-            <th className="bg-plum-dark px-2 py-1.5 text-right font-semibold text-white">Avg</th>
+            <th className="sticky left-0 z-10 bg-brand px-2 py-1.5 text-left font-semibold text-white">PKR</th>
+            {labels.map((l, i) => <th key={l} className={`whitespace-nowrap bg-brand px-2 py-1.5 text-right font-semibold text-white ${counted[i] ? '' : 'opacity-70'}`}>{l}</th>)}
+            <th className="bg-brand-dark px-2 py-1.5 text-right font-semibold text-white">Total</th>
+            <th className="bg-brand-dark px-2 py-1.5 text-right font-semibold text-white">Avg</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([name, r]) => (
-            <tr key={name} className={bold.has(name) ? 'bg-total font-semibold' : ''}>
-              <td className="sticky left-0 z-10 whitespace-nowrap border-b border-band bg-white px-2 py-1.5 text-left">{name}</td>
-              {r.values.map((v, i) => <td key={i} className={`border-b border-band px-2 py-1.5 text-right ${v < 0 ? 'text-bad' : ''}`}>{v === 0 ? '–' : fmt(v)}</td>)}
-              <td className="border-b border-band bg-total px-2 py-1.5 text-right">{fmt(r.total)}</td>
-              <td className="border-b border-band bg-total px-2 py-1.5 text-right">{fmt(r.avg)}</td>
+            <tr key={name} className={bold.has(name) ? 'bg-card2 font-semibold' : ''}>
+              <td className="sticky left-0 z-10 whitespace-nowrap border-b border-line bg-card px-2 py-1.5 text-left">{name}</td>
+              {r.values.map((v, i) => <td key={i} className={`border-b border-line px-2 py-1.5 text-right ${v < 0 ? 'text-bad' : ''}`}>{v === 0 ? '–' : fmt(v)}</td>)}
+              <td className="border-b border-line bg-card2 px-2 py-1.5 text-right">{fmt(r.total)}</td>
+              <td className="border-b border-line bg-card2 px-2 py-1.5 text-right">{fmt(r.avg)}</td>
             </tr>
           ))}
           <tr>
-            <td className="sticky left-0 z-10 whitespace-nowrap border-b border-band bg-white px-2 py-1.5">Savings rate</td>
-            {savings.values.map((v, i) => <td key={i} className={`border-b border-band px-2 py-1.5 text-right ${v < 0 ? 'text-bad' : ''}`}>{fmtPct(v)}</td>)}
-            <td className="border-b border-band bg-total px-2 py-1.5 text-right">{fmtPct(savings.total)}</td>
-            <td className="border-b border-band bg-total px-2 py-1.5 text-right">{fmtPct(savings.avg)}</td>
+            <td className="sticky left-0 z-10 whitespace-nowrap border-b border-line bg-card px-2 py-1.5">Savings rate</td>
+            {savings.values.map((v, i) => <td key={i} className={`border-b border-line px-2 py-1.5 text-right ${v < 0 ? 'text-bad' : ''}`}>{fmtPct(v)}</td>)}
+            <td className="border-b border-line bg-card2 px-2 py-1.5 text-right">{fmtPct(savings.total)}</td>
+            <td className="border-b border-line bg-card2 px-2 py-1.5 text-right">{fmtPct(savings.avg)}</td>
           </tr>
         </tbody>
       </table>

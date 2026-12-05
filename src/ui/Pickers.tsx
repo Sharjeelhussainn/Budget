@@ -40,19 +40,19 @@ export function PickerSheet({ open, onClose, title, groups, value, onPick, searc
   return (
     <Sheet open={open} onClose={close} title={title} level={level}>
       {searchable && (
-        <label className="mb-2 flex items-center gap-2 rounded-xl border border-band-strong px-3 py-2">
+        <label className="mb-2 flex items-center gap-2 rounded-xl border border-line-strong px-3 py-2">
           <Search size={16} className="text-muted" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full bg-transparent outline-none" />
         </label>
       )}
       {shown.map((g) => (
         <div key={g.title} className="mb-1">
-          {g.title && <div className="mt-2 rounded-md bg-band px-2 py-1 text-[12px] font-semibold text-plum">{g.title}</div>}
+          {g.title && <div className="mt-2 rounded-md bg-soft px-2 py-1 text-[12px] font-semibold text-accent">{g.title}</div>}
           {g.options.map((o) => (
             <button key={g.title + o.value} onClick={() => { onPick(o.value); close() }}
-              className="flex w-full items-center justify-between border-b border-total px-1 py-3 text-left text-[15px] active:bg-total">
+              className="flex w-full items-center justify-between border-b border-line px-1 py-3 text-left text-[15px] active:bg-card2">
               <span>{o.label}{o.hint && <span className="ml-2 text-[12px] text-muted">{o.hint}</span>}</span>
-              {value === o.value && <Check size={18} className="text-plum" />}
+              {value === o.value && <Check size={18} className="text-accent" />}
             </button>
           ))}
           {g.options.length === 0 && <div className="px-1 py-3 text-[14px] text-muted">Nothing matches</div>}
@@ -102,7 +102,7 @@ export function AmountInput({ value, onChange, autoFocus }: { value: string; onC
   const showResult = value.trim() !== '' && /[+\-*/()]/.test(value.replace(/^-/, ''))
   return (
     <div>
-      <div className={`flex items-center rounded-xl border px-3 py-2 ${value && !Number.isFinite(v) ? 'border-bad' : 'border-band-strong'}`}>
+      <div className={`flex items-center rounded-xl border px-3 py-2 ${value && !Number.isFinite(v) ? 'border-bad' : 'border-line-strong'}`}>
         <input value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" autoFocus={autoFocus}
           placeholder="0" className="tnum w-full bg-transparent text-[18px] text-input outline-none" aria-label="Amount" />
         {showResult && <span className="tnum ml-2 whitespace-nowrap text-[14px] text-muted">= {Number.isFinite(v) ? fmt(v) : '?'}</span>}
@@ -110,7 +110,7 @@ export function AmountInput({ value, onChange, autoFocus }: { value: string; onC
       <div className="mt-2 grid grid-cols-6 gap-1.5">
         {[['+', '+'], ['−', '-'], ['×', '*'], ['÷', '/'], ['(', '('], [')', ')']].map(([label, ch]) => (
           <button key={label} type="button" onClick={() => onChange(value + ch)}
-            className="rounded-lg bg-total py-2 text-[17px] font-medium text-plum active:bg-band">{label}</button>
+            className="rounded-lg bg-card2 py-2 text-[17px] font-medium text-accent active:bg-soft">{label}</button>
         ))}
       </div>
     </div>

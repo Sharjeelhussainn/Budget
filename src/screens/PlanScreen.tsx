@@ -12,7 +12,7 @@ const BUCKETS: { key: 'needs' | 'fun' | 'invest' | 'savings'; label: string }[] 
   { key: 'needs', label: 'Needs' }, { key: 'fun', label: 'Fun' }, { key: 'invest', label: 'Investments incl. Kameti' }, { key: 'savings', label: 'Savings left in account' },
 ]
 
-export function PlanScreen() {
+export function PlanScreen({ embedded }: { embedded?: boolean } = {}) {
   const { data, update, plan } = useApp()
   const [edit, setEdit] = useState<Edit | null>(null)
   const p = data.plan
@@ -28,8 +28,8 @@ export function PlanScreen() {
   ]
 
   return (
-    <div className="pt-safe px-4 pb-28">
-      <h1 className="mt-2 text-[22px] font-semibold text-plum">Budget plan</h1>
+    <div className={embedded ? '' : 'pt-safe px-4 pb-28'}>
+      {!embedded && <h1 className="mt-2 text-[24px] font-extrabold">Budget plan</h1>}
       <p className="mt-1 text-[13px] leading-relaxed text-muted">Type what you'd like to spend per category. The app scales Needs and Fun to fit their buckets. The result is the Plan used on the Month screen and Dashboard.</p>
 
       <Section title="Monthly base">
@@ -44,9 +44,9 @@ export function PlanScreen() {
           const u = used[b.key]
           return (
             <button key={b.key} onClick={() => setEdit({ title: `${b.label} (% of base)`, initial: Math.round(p.pct[b.key] * 1000) / 10, save: (v) => update((d) => ({ ...d, plan: { ...d.plan, pct: { ...d.plan.pct, [b.key]: v / 100 } } })) })}
-              className="block w-full border-b border-band px-1 py-2.5 text-left text-[14px] active:bg-band">
+              className="block w-full border-b border-line px-1 py-2.5 text-left text-[14px] active:bg-soft">
               <div className="flex justify-between"><span>{b.label} <span className="text-input">{fmtPct(p.pct[b.key])}</span></span><span className="tnum">{fmt(budget)}</span></div>
-              <div className="mt-1 h-1.5 rounded-full bg-band"><div className="h-full rounded-full bg-plum" style={{ width: `${budget ? Math.min(100, (u / budget) * 100) : 0}%` }} /></div>
+              <div className="mt-1 h-1.5 rounded-full bg-soft"><div className="h-full rounded-full bg-brand" style={{ width: `${budget ? Math.min(100, (u / budget) * 100) : 0}%` }} /></div>
             </button>
           )
         })}
@@ -64,7 +64,7 @@ export function PlanScreen() {
             return (
               <button key={l.categoryId} disabled={isAutoInvest}
                 onClick={() => setEdit({ title: `${c.name}: your amount`, initial: l.yourAmount, hint: c.bucket === 'NeedsFun' ? 'Counts half in Needs and half in Fun.' : undefined, save: (v) => update((d) => setPlanAmount(d, l.categoryId, v)) })}
-                className="block w-full border-b border-band px-1 py-2.5 text-left active:bg-band">
+                className="block w-full border-b border-line px-1 py-2.5 text-left active:bg-soft">
                 <div className="flex justify-between text-[14px]">
                   <span>{c.name}{c.bucket === 'NeedsFun' && <span className="ml-1 text-[11px] text-muted">Needs + Fun</span>}</span>
                   <span className="tnum font-semibold">{fmt(l.plan)}</span>

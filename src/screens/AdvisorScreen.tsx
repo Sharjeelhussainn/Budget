@@ -16,8 +16,8 @@ export function AdvisorScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="pt-safe px-4 pb-28">
-      <button onClick={onBack} className="-ml-2 mt-1 flex items-center gap-1 rounded-lg px-2 py-1 text-[15px] text-plum active:bg-band"><ChevronLeft size={18} />More</button>
-      <h1 className="mt-1 text-[22px] font-semibold text-plum">Advisor</h1>
+      <button onClick={onBack} className="-ml-2 mt-1 flex items-center gap-1 rounded-lg px-2 py-1 text-[15px] text-accent active:bg-soft"><ChevronLeft size={18} />More</button>
+      <h1 className="mt-1 text-[24px] font-extrabold">Advisor</h1>
       <p className="mt-1 text-[13px] text-muted">Based on your average over {dash.countedCount} closed months.</p>
 
       <Section title="Your month in four numbers">
@@ -37,7 +37,7 @@ export function AdvisorScreen({ onBack }: { onBack: () => void }) {
       <Section title="Why you're short">
         <Row label="Food and eating out (avg)" value={a.food} />
         <Row label="Food plan" value={a.foodPlan} />
-        <div className="border-b border-band px-1 py-2.5 text-[14px]">That's <b className={a.foodTimesPlan > 1 ? 'text-over' : 'text-good'}>{a.foodTimesPlan.toFixed(1)}×</b> the plan.</div>
+        <div className="border-b border-line px-1 py-2.5 text-[14px]">That's <b className={a.foodTimesPlan > 1 ? 'text-over' : 'text-good'}>{a.foodTimesPlan.toFixed(1)}×</b> the plan.</div>
         <Row label={`KFC: ${a.kfcVisits} visits`} value={a.kfcSpend} />
         <Row label="Shopping + gifts + travel (this year)" value={a.oneOffYear} />
         <Row label="…per month" value={a.oneOffPerMonth} />
@@ -46,7 +46,7 @@ export function AdvisorScreen({ onBack }: { onBack: () => void }) {
       <Section title="What to change">
         <p className="pt-2 text-[12px] text-muted">Tap a cut % to change it.</p>
         {a.cuts.map((c) => (
-          <button key={c.key} onClick={() => setEditKey(c.key)} className="flex w-full items-center justify-between border-b border-band px-1 py-2.5 text-left active:bg-band">
+          <button key={c.key} onClick={() => setEditKey(c.key)} className="flex w-full items-center justify-between border-b border-line px-1 py-2.5 text-left active:bg-soft">
             <span className="min-w-0 pr-2 text-[14px]">{c.label}<span className="block text-[11px] text-muted">now {fmt(c.baseAmount)}/month · cut <span className="text-input">{fmtPct(c.pct)}</span></span></span>
             <span className="tnum shrink-0 text-[14px] text-good">+{fmt(c.saves)}</span>
           </button>
@@ -61,7 +61,7 @@ export function AdvisorScreen({ onBack }: { onBack: () => void }) {
         <Row label="After changes" value={a.afterChanges} total />
         <Row label={`− Debt payback (net owed ÷ ${data.advisor.debtPaybackMonths})`} value={a.debtPayback} />
         <Row label="Left over each month" value={a.leftover} total tone={a.leftover < 0 ? 'bad' : 'good'} />
-        <div className="border-b border-band bg-total px-1 py-2.5 text-[14px] font-semibold">
+        <div className="border-b border-line bg-card2 px-1 py-2.5 text-[14px] font-semibold">
           Months to clear the card bill: {a.monthsToClearCard === 'not yet' ? <span className="text-bad">not yet, the changes aren't enough</span> : <span>{(a.monthsToClearCard as number).toFixed(1)}</span>}
         </div>
       </Section>

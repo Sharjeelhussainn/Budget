@@ -1,35 +1,140 @@
 @import "tailwindcss";
+@import "@fontsource-variable/nunito";
 
-/* Colours taken from Budget_Sheet_Final.xlsx */
-@theme {
-  --color-plum: #6E2F4A;
-  --color-plum-dark: #57243A;
-  --color-band: #EFE4E8;
-  --color-band-strong: #D9CCD2;
-  --color-total: #F3F1F1;
-  --color-ink: #262626;
-  --color-muted: #7F7F7F;
-  --color-faint: #A6A6A6;
-  --color-input: #C2185B;
-  --color-over: #B5473A;
-  --color-bad: #C00000;
-  --color-bad-bg: #FBEAEA;
-  --color-good: #12501A;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Aptos, "Segoe UI", system-ui, sans-serif;
+/* Colourful & friendly, burgundy accent. Follows the phone's light / dark setting. */
+:root {
+  color-scheme: light dark;
+  --bg: #F3F5FA;
+  --card: #FFFFFF;
+  --card2: #F7F8FC;
+  --soft: #F7E6EC;
+  --line: #E6E8F0;
+  --line-strong: #D5D8E3;
+  --ink: #1B1D29;
+  --muted: #5C6075;
+  --faint: #7A7F94;
+  --accent: #8C1D40;
+  --brand: #8C1D40;
+  --brand-dark: #6A1430;
+  --brand-chip: #A33459;
+  --on-brand-soft: #F5D5E0;
+  --on-brand-bad: #FFD0DC;
+  --input: #8C1D40;
+  --over: #C2362F;
+  --bad: #C2362F;
+  --bad-bg: #FDE7E6;
+  --good: #1E7F4F;
+  --warn-bg: #FFF1DD;
+  --warn-ink: #7A4100;
+  --cat-home-family: #7C6CF2; --cat-home-family-tint: #EEEBFF; --cat-home-family-fg: #5B4BD6;
+  --cat-fuel: #F5A524; --cat-fuel-tint: #FFF1DD; --cat-fuel-fg: #9A5300;
+  --cat-food-eating-out: #E5486D; --cat-food-eating-out-tint: #FDE7EC; --cat-food-eating-out-fg: #B4234A;
+  --cat-subscriptions: #3B9CF0; --cat-subscriptions-tint: #E3F1FE; --cat-subscriptions-fg: #1F6FB8;
+  --cat-gifts-occasions: #EC5FA8; --cat-gifts-occasions-tint: #FCE6F2; --cat-gifts-occasions-fg: #B02C77;
+  --cat-personal-expenses: #22B8A0; --cat-personal-expenses-tint: #DFF6F1; --cat-personal-expenses-fg: #0E7D6B;
+  --cat-car-maintenance: #8A93A8; --cat-car-maintenance-tint: #ECEEF3; --cat-car-maintenance-fg: #4A5068;
+  --cat-bills: #5B7CFA; --cat-bills-tint: #E6ECFF; --cat-bills-fg: #2F4FC0;
+  --cat-shopping: #C04FD8; --cat-shopping-tint: #F6E6FA; --cat-shopping-fg: #8A2AA0;
+  --cat-travel: #18A7C9; --cat-travel-tint: #DFF5FA; --cat-travel-fg: #0B7590;
+  --cat-sports-gaming: #6CBF3A; --cat-sports-gaming-tint: #ECF7E3; --cat-sports-gaming-fg: #3F7A1C;
+  --cat-education: #B07A4A; --cat-education-tint: #F5ECE3; --cat-education-fg: #7A4E25;
+  --cat-charity-fitrana: #2FAE6B; --cat-charity-fitrana-tint: #E2F5EA; --cat-charity-fitrana-fg: #1A6E42;
+  --cat-health-medical: #E4544B; --cat-health-medical-tint: #FDE8E6; --cat-health-medical-fg: #A92E26;
+  --cat-ride-hailing: #E9C22E; --cat-ride-hailing-tint: #FBF5DA; --cat-ride-hailing-fg: #7A6200;
+  --cat-taxes-fees: #9C8AA8; --cat-taxes-fees-tint: #F1EDF4; --cat-taxes-fees-fg: #5F4D6B;
+  --cat-misc: #A0A4B4; --cat-misc-tint: #EEF0F4; --cat-misc-fg: #5C6075;
+  --cat-investments: #1E9E73; --cat-investments-tint: #DFF5EC; --cat-investments-fg: #126447;
+  --cat-kameti: #C9A227; --cat-kameti-tint: #F8F1DC; --cat-kameti-fg: #6E5800;
+  --cat-lent: #4FA3E0; --cat-lent-tint: #E4F1FB; --cat-lent-fg: #1D6698;
+  --cat-repaid-by-me: #9C7BE0; --cat-repaid-by-me-tint: #EFE9FB; --cat-repaid-by-me-fg: #5E3FB0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+  --bg: #12131A;
+  --card: #1C1E29;
+  --card2: #232533;
+  --soft: #3A1C28;
+  --line: #2A2D3A;
+  --line-strong: #3A3E4F;
+  --ink: #F1F2F8;
+  --muted: #A2A6BA;
+  --faint: #8A8FA3;
+  --accent: #F28CAB;
+  --brand: #9E2A4F;
+  --brand-dark: #7E1F3E;
+  --brand-chip: #B4406A;
+  --on-brand-soft: #F7D6E2;
+  --on-brand-bad: #FFD0DC;
+  --input: #F28CAB;
+  --over: #FF8F8C;
+  --bad: #FF8F8C;
+  --bad-bg: #3A2224;
+  --good: #4FD8A0;
+  --warn-bg: #33270F;
+  --warn-ink: #FFC56B;
+  --cat-home-family: #7C6CF2; --cat-home-family-tint: #27234A; --cat-home-family-fg: #A79BFF;
+  --cat-fuel: #F5A524; --cat-fuel-tint: #33270F; --cat-fuel-fg: #FFB547;
+  --cat-food-eating-out: #E5486D; --cat-food-eating-out-tint: #3A1C26; --cat-food-eating-out-fg: #FF8FA8;
+  --cat-subscriptions: #3B9CF0; --cat-subscriptions-tint: #172A3D; --cat-subscriptions-fg: #6DB8FF;
+  --cat-gifts-occasions: #EC5FA8; --cat-gifts-occasions-tint: #3A1C2D; --cat-gifts-occasions-fg: #FF8CC6;
+  --cat-personal-expenses: #22B8A0; --cat-personal-expenses-tint: #14332D; --cat-personal-expenses-fg: #4FD8BF;
+  --cat-car-maintenance: #8A93A8; --cat-car-maintenance-tint: #262A35; --cat-car-maintenance-fg: #A7AEC4;
+  --cat-bills: #5B7CFA; --cat-bills-tint: #1B2440; --cat-bills-fg: #8FA6FF;
+  --cat-shopping: #C04FD8; --cat-shopping-tint: #33193A; --cat-shopping-fg: #E29BF2;
+  --cat-travel: #18A7C9; --cat-travel-tint: #12303A; --cat-travel-fg: #5FD3EE;
+  --cat-sports-gaming: #6CBF3A; --cat-sports-gaming-tint: #1F2E16; --cat-sports-gaming-fg: #9FDC72;
+  --cat-education: #B07A4A; --cat-education-tint: #2E2217; --cat-education-fg: #DDAE82;
+  --cat-charity-fitrana: #2FAE6B; --cat-charity-fitrana-tint: #15301F; --cat-charity-fitrana-fg: #6FD9A0;
+  --cat-health-medical: #E4544B; --cat-health-medical-tint: #3A1E1C; --cat-health-medical-fg: #FF968E;
+  --cat-ride-hailing: #E9C22E; --cat-ride-hailing-tint: #322B12; --cat-ride-hailing-fg: #F2D66B;
+  --cat-taxes-fees: #9C8AA8; --cat-taxes-fees-tint: #2A2430; --cat-taxes-fees-fg: #C7B6D3;
+  --cat-misc: #A0A4B4; --cat-misc-tint: #24262F; --cat-misc-fg: #A2A6BA;
+  --cat-investments: #1E9E73; --cat-investments-tint: #133026; --cat-investments-fg: #5FD8AE;
+  --cat-kameti: #C9A227; --cat-kameti-tint: #2F2914; --cat-kameti-fg: #E8C95C;
+  --cat-lent: #4FA3E0; --cat-lent-tint: #172B3A; --cat-lent-fg: #87C4F0;
+  --cat-repaid-by-me: #9C7BE0; --cat-repaid-by-me-tint: #261F3A; --cat-repaid-by-me-fg: #C2ACF5;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-card2: var(--card2);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-chip: var(--brand-chip);
+  --color-on-brand-soft: var(--on-brand-soft);
+  --color-on-brand-bad: var(--on-brand-bad);
+  --color-input: var(--input);
+  --color-over: var(--over);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-good: var(--good);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --font-sans: "Nunito Variable", Nunito, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 @layer base {
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: #fff;
-  color: var(--color-ink);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
 input, button, select { font: inherit; color: inherit; }
 input { font-size: 16px; } /* stops iPhone zooming into fields */
+input[type="date"] { color-scheme: light dark; }
 }
 
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
@@ -39,3 +144,4 @@ input { font-size: 16px; } /* stops iPhone zooming into fields */
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
 .pt-safe { padding-top: max(env(safe-area-inset-top), 10px); }
 .tnum { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .sheet-panel, .sheet-backdrop { animation: none; } }

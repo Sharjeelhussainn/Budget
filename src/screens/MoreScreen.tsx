@@ -97,15 +97,15 @@ function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
 
   return (
     <div className="pt-safe px-4 pb-28">
-      <h1 className="mt-2 text-[22px] font-semibold text-plum">More</h1>
-      {inPreviewFrame && <p className="mt-2 rounded-lg bg-band px-3 py-2 text-[13px] text-plum">This is a preview. Data you add here stays in this preview only.</p>}
+      <h1 className="mt-2 text-[24px] font-extrabold">More</h1>
+      {inPreviewFrame && <p className="mt-2 rounded-lg bg-soft px-3 py-2 text-[13px] text-accent">This is a preview. Data you add here stays in this preview only.</p>}
 
-      <button onClick={openAdvisor} className="mt-4 flex w-full items-center justify-between rounded-xl border border-band-strong px-3 py-3 text-left active:bg-band">
-        <span className="flex items-center gap-3"><Lightbulb size={20} className="text-plum" /><span><span className="block text-[15px] font-semibold">Advisor</span><span className="block text-[12px] text-muted">Why you're short and what to change</span></span></span>
+      <button onClick={openAdvisor} className="mt-4 flex w-full items-center justify-between rounded-xl border border-line-strong px-3 py-3 text-left active:bg-soft">
+        <span className="flex items-center gap-3"><Lightbulb size={20} className="text-accent" /><span><span className="block text-[15px] font-semibold">Advisor</span><span className="block text-[12px] text-muted">Why you're short and what to change</span></span></span>
         <ChevronRight size={18} className="text-muted" />
       </button>
 
-      <h2 className="mt-5 rounded-lg bg-plum px-3 py-2 text-[15px] font-semibold text-white">Backup</h2>
+      <h2 className="mt-6 px-1 text-[16px] font-extrabold">Backup</h2>
       <p className="mt-2 text-[13px] leading-relaxed text-muted">
         Your data lives only on this phone. Save a backup file regularly (to Files or iCloud Drive) so you can restore it if anything happens.
         {s.lastBackupAt ? ` Last backup: ${new Date(s.lastBackupAt).toLocaleDateString()}.` : ' No backup yet.'}
@@ -119,13 +119,13 @@ function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
         {msg && <p className="text-[13px] text-good">{msg}</p>}
       </div>
 
-      <h2 className="mt-6 rounded-lg bg-plum px-3 py-2 text-[15px] font-semibold text-white">Settings</h2>
+      <h2 className="mt-6 px-1 text-[16px] font-extrabold">Settings</h2>
       <SettingRow label="Sadqa rate" value={fmtPct(s.sadqaRate)} onClick={() => setEdit('sadqa')} />
       <SettingRow label="Fuel card allowance (new months)" value={fmt(s.defaultFuelAllowance)} onClick={() => setEdit('fuel')} />
       <SettingRow label="Bank difference shown as OK within" value={`± ${fmt(s.reconTolerance)}`} onClick={() => setEdit('recon')} />
 
 
-      <button onClick={() => setConfirmReset(true)} className="mt-8 w-full rounded-xl border border-band-strong py-3 text-[14px] text-bad">Start over (delete all data)</button>
+      <button onClick={() => setConfirmReset(true)} className="mt-8 w-full rounded-xl border border-line-strong py-3 text-[14px] text-bad">Start over (delete all data)</button>
       <p className="mt-6 text-center text-[11px] text-faint">Preview build · {data.months.length} months · {data.entries.length} entries</p>
 
       <NumberSheet open={edit === 'sadqa'} onClose={() => setEdit(null)} title="Sadqa rate (%)" initial={String(s.sadqaRate * 100)}
@@ -153,7 +153,7 @@ function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
 
 function SettingRow({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center justify-between border-b border-band px-1 py-3 text-[14px] active:bg-band">
+    <button onClick={onClick} className="flex w-full items-center justify-between border-b border-line px-1 py-3 text-[14px] active:bg-soft">
       <span>{label}</span><span className="tnum text-input">{value}</span>
     </button>
   )

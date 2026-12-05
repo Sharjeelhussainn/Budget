@@ -12,6 +12,7 @@
     "build:preview": "tsc -b && vite build --mode preview-single --outDir dist-preview"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.0",
     "idb": "^8.0.4",
     "lucide-react": "^1.82.0",
     "react": "^19.3.1",
