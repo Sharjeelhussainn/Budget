@@ -5,7 +5,7 @@ import { PAID_BY_LABEL } from '../engine/types'
 import { catStyle, shortName } from '../lib/categories'
 import { dateReminders, fuelCardToday } from '../lib/dates'
 import { fmt, monthLong, todayISO } from '../lib/format'
-import { latestMonth, startNewMonth, updateMonth } from '../store/actions'
+import { latestMonth, startNewMonth, updateMonth, visibleAccounts } from '../store/actions'
 import { useApp } from '../store/AppContext'
 import { CatIcon } from '../ui/Bits'
 import { NumberSheet, PickerSheet } from '../ui/Pickers'
@@ -73,7 +73,10 @@ export function HomeScreen({ monthId, setMonthId, openDetails, openBackup, editE
     return [...byYear].map(([y, ms]) => ({ title: y, options: ms.map((x) => ({ value: x.id, label: x.label, hint: x.closed ? 'Closed' : 'Open' })) }))
   }, [data.months])
 
-  const acc = data.accounts.find((a) => a.id === editAcc)
+  const savings = visibleAccounts(data.savingsAccounts, r.savingsBalances)
+  const savingsAcc = savings.find((a) => a.id === editAcc)
+  const acc = data.accounts.find((a) => a.id === editAcc) ?? savingsAcc
+  const accBalance = acc && (savingsAcc ? r.savingsBalances[acc.id] : m.balances[acc.id])
 
   return (
     <div className="pt-safe px-4 pb-32">
@@ -184,15 +187,27 @@ export function HomeScreen({ monthId, setMonthId, openDetails, openBackup, editE
 
       <Sheet open={banks} onClose={() => setBanks(false)} title={`Bank balances · ${m.label}`}>
         <p className="mb-2 text-[13px] font-semibold text-muted">Tap an account to update it. "Money you have" uses these.</p>
-        {data.accounts.filter((a) => !a.archived || m.balances[a.id] !== undefined).sort((a, b) => a.order - b.order).map((a) => (
+        {visibleAccounts(data.accounts, m.balances).map((a) => (
           <button key={a.id} onClick={() => setEditAcc(a.id)} className="flex w-full items-center justify-between border-b border-line py-3 text-[15px] font-bold active:bg-soft">
             <span>{a.name}</span><span className="tnum text-input">{fmt(m.balances[a.id] ?? 0)}</span>
           </button>
         ))}
         <div className="flex justify-between py-3 text-[15px] font-extrabold"><span>Total</span><span className="tnum">{fmt(r.bankTotal)}</span></div>
+        {savings.length > 0 && (
+          <div className="mt-2 rounded-2xl bg-card2 px-3 pt-3">
+            <div className="text-[13px] font-extrabold text-muted">Savings (not for spending)</div>
+            {savings.map((a) => (
+              <button key={a.id} onClick={() => setEditAcc(a.id)} className="flex w-full items-center justify-between border-b border-line py-3 text-[15px] font-bold active:bg-soft">
+                <span>{a.name}</span><span className="tnum text-input">{fmt(r.savingsBalances[a.id] ?? 0)}</span>
+              </button>
+            ))}
+            <div className="flex justify-between py-3 text-[15px] font-extrabold"><span>Total savings</span><span className="tnum">{fmt(r.savingsTotal)}</span></div>
+          </div>
+        )}
       </Sheet>
-      <NumberSheet open={!!acc} onClose={() => setEditAcc(null)} title={acc?.name ?? ''} initial={acc && m.balances[acc.id] !== undefined ? String(m.balances[acc.id]) : ''} level={1}
-        onSave={(v) => acc && update((d) => updateMonth(d, monthId, (x) => ({ ...x, balances: { ...x.balances, [acc.id]: v ?? 0 } })))} />
+      <NumberSheet open={!!acc} onClose={() => setEditAcc(null)} title={acc?.name ?? ''} initial={accBalance !== undefined ? String(accBalance) : ''} level={1}
+        onSave={(v) => acc && update((d) => updateMonth(d, monthId, (x) => savingsAcc
+          ? { ...x, savings: { ...x.savings, [acc.id]: v ?? 0 } } : { ...x, balances: { ...x.balances, [acc.id]: v ?? 0 } }))} />
 
       <Sheet open={confirmStart} onClose={() => setConfirmStart(false)} title={`Close ${m.label}?`}
         footer={<div className="flex gap-2"><SecondaryButton className="flex-1" onClick={() => setConfirmStart(false)}>Cancel</SecondaryButton>

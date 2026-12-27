@@ -108,7 +108,7 @@ function MoreMenu({ openAdvisor, openSavings }: { openAdvisor: () => void; openS
       {inPreviewFrame && <p className="mt-2 rounded-lg bg-soft px-3 py-2 text-[13px] text-accent">This is a preview. Data you add here stays in this preview only.</p>}
 
       <button onClick={openSavings} className="mt-4 flex w-full items-center justify-between rounded-xl border border-line-strong px-3 py-3 text-left active:bg-soft">
-        <span className="flex items-center gap-3"><PiggyBank size={20} className="text-accent" /><span><span className="block text-[15px] font-semibold">Savings and investments</span><span className="block text-[12px] text-muted">Money kept apart from your spending money</span></span></span>
+        <span className="flex items-center gap-3"><PiggyBank size={20} className="text-accent" /><span><span className="block text-[15px] font-semibold">Accounts, savings and investments</span><span className="block text-[12px] text-muted">Savings, funds and their keywords, hide or add accounts</span></span></span>
         <ChevronRight size={18} className="text-muted" />
       </button>
       <button onClick={openAdvisor} className="mt-2 flex w-full items-center justify-between rounded-xl border border-line-strong px-3 py-3 text-left active:bg-soft">

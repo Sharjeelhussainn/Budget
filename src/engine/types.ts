@@ -54,6 +54,7 @@ export interface SavingsAccount {
   order: number
   /** Part of the first recorded balance that was there before tracking began, so it isn't treated as moved from the bank. */
   alreadyHad: number
+  archived?: boolean
 }
 
 /** Running total of what has been put into a fund: matching Investments expenses + anything never logged. */
@@ -62,6 +63,7 @@ export interface InvestFund {
   name: string
   order: number
   keywords: string[] // matched against expense names, any case
+  /** Opening amount: put in before it was logged as an expense. */
   unlogged: number
 }
 
@@ -142,6 +144,8 @@ export interface AppData {
   accounts: Account[]
   savingsAccounts?: SavingsAccount[]
   funds?: InvestFund[]
+  /** Opening amount for investments that match no fund. */
+  otherInvestedOpening?: number
   months: Month[]
   entries: Entry[]
   debts: DebtEntry[]

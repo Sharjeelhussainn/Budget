@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addEntry, applyAddOn, freshData, parseAddOn, saveSavings, startNewMonth, updateMonth } from '../store/actions'
+import { addEntry, applyAddOn, moveAccount, saveAccount, visibleAccounts, freshData, parseAddOn, saveSavings, startNewMonth, updateMonth } from '../store/actions'
 import { computeAll } from './month'
 import { computeInvested } from './savings'
 
@@ -28,6 +28,30 @@ describe('savings', () => {
     expect([res(n.data, n.monthId).savingsTotal, res(n.data, n.monthId).movedToSavings]).toEqual([300, 0])
     const out = saveSavings(n.data, n.monthId, { id: 's', name: 'S', balance: 100, alreadyHad: 0 })
     expect(res(out, n.monthId).expectedInBank - res(n.data, n.monthId).expectedInBank).toBe(200)
+  })
+  it('moving an account to savings takes its history along and leaves every past difference unchanged', () => {
+    const { d, id } = base()
+    const a = updateMonth(d, id, (m) => ({ ...m, balances: { cash: 700, sadapay: 50 } }))
+    const n = startNewMonth(a)
+    const b = updateMonth(n.data, n.monthId, (m) => ({ ...m, fuelAllowance: 0, balances: { cash: 100, sadapay: 650 } }))
+    const s = moveAccount(b, 'sadapay', 'savings')
+    for (const m of [id, n.monthId]) expect(res(s, m).difference).toBe(res(b, m).difference)
+    const r = res(s, n.monthId)
+    expect([r.bankLastMonth, r.bankTotal, r.savingsLastMonth, r.savingsTotal, r.movedToSavings]).toEqual([700, 100, 50, 650, 600])
+    expect(res(moveAccount(s, 'sadapay', 'spending'), n.monthId).bankTotal).toBe(750)
+  })
+  it('a hidden account keeps its history', () => {
+    const { d, id } = base()
+    const h = saveAccount(d, { id: 'cash', name: 'Cash', group: 'spending', archived: true })
+    expect(res(h, id).bankTotal).toBe(700)
+    expect(visibleAccounts(h.accounts, { cash: 700 }).some((a) => a.id === 'cash')).toBe(true)
+    expect(visibleAccounts(h.accounts, { cash: 0 }).some((a) => a.id === 'cash')).toBe(false)
+  })
+  it('invested total only counts months up to the one shown', () => {
+    const { d, id } = base()
+    const n = startNewMonth(d)
+    const x = addEntry(n.data, n.monthId, { item: 'Gold', amountExpr: '40', categoryId: 'investments', paidBy: 'cash' })
+    expect([computeInvested(x, id).total, computeInvested(x, n.monthId).total]).toEqual([0, 40])
   })
   it('add-on keeps existing entries; funds match by word and unmatched goes to other', () => {
     const { d, id } = base()

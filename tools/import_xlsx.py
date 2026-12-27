@@ -256,8 +256,15 @@ if months[-1].get("savings"):
                      and any(k.lower() in e["item"].lower() for k in keys))
         funds.append({"id": slug(dec[f"O{r}"].value), "name": dec[f"O{r}"].value, "order": i, "keywords": keys,
                       "unlogged": round(num(dec[f"P{r}"].value) - logged, 2)})
+    # an account that is savings now is savings in every month
+    _sids = {a["id"] for a in savings_accounts}
+    accounts = [a for a in accounts if a["id"] not in _sids]
+    _addon = {m["id"]: dict(m["savings"]) for m in months if m.get("savings")}
+    for m in months:
+        for k in _sids & set(m["balances"]):
+            m.setdefault("savings", {})[k] = m["balances"].pop(k)
     json.dump({"kind": "budget-savings", "savingsAccounts": savings_accounts, "funds": funds,
-               "savings": {m["id"]: m["savings"] for m in months if m.get("savings")}},
+               "savings": _addon},
               open(f"{OUT}/savings_addon.json", "w"), indent=1, ensure_ascii=False)
 
 seed = {"schemaVersion": 1, "exportedAt": datetime.datetime.now().isoformat(timespec="seconds"),

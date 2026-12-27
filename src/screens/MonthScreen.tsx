@@ -1,13 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, CreditCard, Fuel, Lock, Wallet } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, CreditCard, Fuel, Lock, PiggyBank, Wallet } from 'lucide-react'
 import type { Entry, Month } from '../engine/types'
 import { fmt, monthLong, todayISO } from '../lib/format'
 import { dateReminders, fuelCardToday } from '../lib/dates'
-import { latestMonth, setClosed, startNewMonth, updateMonth } from '../store/actions'
+import { latestMonth, setClosed, startNewMonth, updateMonth, visibleAccounts } from '../store/actions'
 import { useApp } from '../store/AppContext'
 import { NumberSheet, PickerSheet } from '../ui/Pickers'
 import { QuickAddSheet } from '../ui/QuickAdd'
 import { PrimaryButton, SecondaryButton, Sheet } from '../ui/Sheet'
+import { InvestedBox } from './SavingsScreen'
 import { CatIcon, PlanBar, Row, Section } from '../ui/Bits'
 
 type NumEdit = { title: string; initial: number | undefined; optional?: boolean; hint?: string; apply: (m: Month, v: number | undefined) => Month }
@@ -215,8 +216,8 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
           <Row label="Pot now" value={r.potNow} total />
         </Section>
 
-        <Section title="Bank balances" icon={<Wallet size={15} />}>
-          {data.accounts.filter((a) => !a.archived || m.balances[a.id] !== undefined).sort((a, b) => a.order - b.order).map((a) => (
+        <Section title="Spending accounts" icon={<Wallet size={15} />}>
+          {visibleAccounts(data.accounts, m.balances).map((a) => (
             <Row key={a.id} label={a.name} value={m.balances[a.id] ?? 0} input
               onTap={num(a.name, (x) => x.balances[a.id], (x, v) => ({ ...x, balances: { ...x.balances, [a.id]: v } }))} />
           ))}
@@ -231,12 +232,24 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
           <Row label="− Paid from bank" value={r.paidFromBank} />
           <Row label="− Last card bill" value={r.lastCardBill} />
           {(r.parked !== 0 || r.parkedFromLast !== 0) && <Row label="± Received, counting later" value={r.parked - r.parkedFromLast} />}
-          {r.movedToSavings !== 0 && <Row label={r.movedToSavings > 0 ? '− Moved to savings' : '+ Taken from savings'} value={-r.movedToSavings} />}
+          {(r.savingsTotal !== 0 || r.savingsLastMonth !== 0) && <Row label="− Moved to savings" value={-r.movedToSavings} hint={`Savings ${fmt(r.savingsLastMonth)} last month, ${fmt(r.savingsTotal)} now`} />}
           <Row label="Expected in bank" value={r.expectedInBank} total />
           <Row label="Actual in bank" value={r.bankTotal} />
           <Row label="Difference" value={r.difference} total signed
             tone={r.bankTotal === 0 ? undefined : Math.abs(r.difference) <= data.settings.reconTolerance ? 'good' : 'bad'} />
         </Section>
+
+        {visibleAccounts(data.savingsAccounts, r.savingsBalances).length > 0 && (
+          <Section title="Savings accounts" icon={<PiggyBank size={15} />}>
+            {visibleAccounts(data.savingsAccounts, r.savingsBalances).map((a) => (
+              <Row key={a.id} label={a.name} value={r.savingsBalances[a.id] ?? 0} input
+                onTap={() => edit({ title: a.name, initial: r.savingsBalances[a.id], apply: (x, v) => ({ ...x, savings: { ...x.savings, [a.id]: v ?? 0 } }) })} />
+            ))}
+            <Row label="Total savings" value={r.savingsTotal} total />
+          </Section>
+        )}
+
+        <InvestedBox monthId={monthId} />
 
         <div className="mt-5 flex flex-col gap-2">
           {isLatest && !m.closed && <SecondaryButton onClick={() => setConfirmClose(true)}>Close month and start next</SecondaryButton>}

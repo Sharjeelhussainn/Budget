@@ -1,6 +1,7 @@
 // Pure data changes. Every function returns a new AppData (nothing is mutated).
 import { evalAmount } from '../engine/expr'
 import { computeAll } from '../engine/month'
+import { computeSavings } from '../engine/savings'
 import type { AppData, Category, DebtEntry, Entry, InvestFund, Month, PaidBy, SavingsAccount } from '../engine/types'
 import { currentCycleMonthId, monthLabel, nextMonthId } from '../lib/format'
 
@@ -40,7 +41,7 @@ export function freshData(): AppData {
       cardOpeningCredit: 0, countedFromMonthId: mid, reconStartMonthId: mid, reconTolerance: 2000, statementDay: 4, cashViewFromMonthId: mid,
     },
     categories: CATS.map(([name, group, bucket, role], order) => ({ id: slug(name), name, group, bucket, order, archived: false, ...(role ? { role } : {}) })),
-    accounts: ['Standard Chartered', 'Meezan Bank', 'Raqami Savings', 'Easypaisa', 'JazzCash', 'SadaPay', 'Cash']
+    accounts: ['Standard Chartered', 'Meezan Bank', 'Easypaisa', 'JazzCash', 'SadaPay', 'Cash']
       .map((name, order) => ({ id: slug(name), name, order, archived: false })),
     months: [newMonth(mid, 0, 28500)],
     entries: [], debts: [],
@@ -238,6 +239,59 @@ export function saveFund(d: AppData, input: { id?: string; name: string; keyword
   return { ...d, funds }
 }
 
+export type AccountGroup = 'spending' | 'savings'
+
+/** Moves an account between spending and savings in every month, so its history goes with it. */
+export function moveAccount(d: AppData, id: string, to: AccountGroup): AppData {
+  if (to === 'savings') {
+    const a = d.accounts.find((x) => x.id === id)
+    if (!a) return d
+    const list = d.savingsAccounts ?? []
+    return {
+      ...d,
+      accounts: d.accounts.filter((x) => x.id !== id),
+      savingsAccounts: list.some((x) => x.id === id) ? list : [...list, { id, name: a.name, order: list.length, alreadyHad: 0, archived: a.archived }],
+      months: d.months.map((m) => {
+        const { [id]: v, ...balances } = m.balances
+        return v === undefined ? m : { ...m, balances, savings: { [id]: v, ...m.savings } }
+      }),
+    }
+  }
+  const s = d.savingsAccounts?.find((x) => x.id === id)
+  if (!s) return d
+  const state = computeSavings(d, [...d.months].sort((a, b) => a.seq - b.seq))
+  return {
+    ...d,
+    savingsAccounts: d.savingsAccounts!.filter((x) => x.id !== id),
+    accounts: [...d.accounts, { id, name: s.name, order: Math.max(-1, ...d.accounts.map((a) => a.order)) + 1, archived: !!s.archived }],
+    months: d.months.map((m) => {
+      const v = state[m.id].balances[id]
+      if (v === undefined) return m
+      const { [id]: _gone, ...savings } = m.savings ?? {}
+      return { ...m, savings, balances: { ...m.balances, [id]: v } }
+    }),
+  }
+}
+
+export function saveAccount(d: AppData, input: { id?: string; name: string; group: AccountGroup; archived: boolean }): AppData {
+  const name = input.name.trim()
+  if (!input.id) {
+    const id = uid()
+    return input.group === 'spending'
+      ? { ...d, accounts: [...d.accounts, { id, name, order: Math.max(-1, ...d.accounts.map((a) => a.order)) + 1, archived: input.archived }] }
+      : { ...d, savingsAccounts: [...(d.savingsAccounts ?? []), { id, name, order: Math.max(-1, ...(d.savingsAccounts ?? []).map((a) => a.order)) + 1, alreadyHad: 0, archived: input.archived }] }
+  }
+  const was: AccountGroup = d.accounts.some((a) => a.id === input.id) ? 'spending' : 'savings'
+  const next = was === input.group ? d : moveAccount(d, input.id, input.group)
+  const set = <T extends { id: string }>(l: T[]) => l.map((a) => (a.id === input.id ? { ...a, name, archived: input.archived } : a))
+  return { ...next, accounts: set(next.accounts), savingsAccounts: next.savingsAccounts && set(next.savingsAccounts) }
+}
+
+/** Hidden accounts still show in months where they held money. */
+export function visibleAccounts<T extends { id: string; order: number; archived?: boolean }>(list: T[] | undefined, balances: Record<string, number>): T[] {
+  return [...(list ?? [])].filter((a) => !a.archived || !!balances[a.id]).sort((a, b) => a.order - b.order)
+}
+
 /** A small file that adds savings and funds to the data on the phone, leaving everything else alone. */
 export interface SavingsAddOn {
   kind: 'budget-savings'
@@ -255,7 +309,9 @@ export function parseAddOn(text: string): SavingsAddOn | null {
   }
 }
 
-export function applyAddOn(d: AppData, a: SavingsAddOn): AppData {
+export function applyAddOn(data: AppData, a: SavingsAddOn): AppData {
+  // an account the file calls savings may still be a spending account on this phone
+  const d = a.savingsAccounts.reduce((x, s) => moveAccount(x, s.id, 'savings'), data)
   const merge = <T extends { id: string }>(old: T[] | undefined, add: T[]) => [...(old ?? []).filter((x) => !add.some((y) => y.id === x.id)), ...add]
   return {
     ...d,

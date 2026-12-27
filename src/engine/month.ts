@@ -56,7 +56,9 @@ export interface MonthResult {
   lastCardBill: number
   expectedInBank: number
   difference: number
+  savingsBalances: Record<string, number>
   savingsTotal: number
+  savingsLastMonth: number
   movedToSavings: number // already taken out of expectedInBank
   parked: number // in the bank but counted later
   parkedFromLast: number // parked last month, to be counted this month
@@ -147,7 +149,7 @@ export function computeAll(data: AppData): Computed {
     const lastCardBill = -billPaid
     const parked = month.parked ?? 0
     const parkedFromLast = prevMonth?.parked ?? 0
-    const { total: savingsTotal, moved: movedToSavings } = savings[month.id]
+    const { balances: savingsBalances, total: savingsTotal, lastTotal: savingsLastMonth, moved: movedToSavings } = savings[month.id]
     // parked money is already in the bank: add it while parked, take it back out of last month's balance once released
     const expectedInBank = bankLastMonth + moneyIn + paidFromBank + lastCardBill + parked - parkedFromLast - movedToSavings
     const difference = bankTotal - expectedInBank
@@ -167,7 +169,7 @@ export function computeAll(data: AppData): Computed {
       month, fuelCard, totalIncome, sadqa, moneyToUse, categoryTotals, totalSpending, investGroup, loanGroup,
       totalSavedLoans, check, leftAfterSpending, cashLeft, cashView, moneyAfterCard, spentNow, left, unpaidFromLast, cardSpend, billPaid, totalCardDue,
       cardEntriesTotal, fuelUsed, fuelLeft, potFromLast, potAdded, potNow, bankTotal, freeMoney, bankLastMonth,
-      moneyIn, paidFromBank, lastCardBill, expectedInBank, difference, savingsTotal, movedToSavings, parked, parkedFromLast, haveNow, haveNowFromBalances, warnings,
+      moneyIn, paidFromBank, lastCardBill, expectedInBank, difference, savingsBalances, savingsTotal, savingsLastMonth, movedToSavings, parked, parkedFromLast, haveNow, haveNowFromBalances, warnings,
     })
   })
 
