@@ -1,7 +1,7 @@
 // Pure data changes. Every function returns a new AppData (nothing is mutated).
 import { evalAmount } from '../engine/expr'
 import { computeAll } from '../engine/month'
-import type { AppData, Category, DebtEntry, Entry, Month, PaidBy } from '../engine/types'
+import type { AppData, Category, DebtEntry, Entry, InvestFund, Month, PaidBy, SavingsAccount } from '../engine/types'
 import { currentCycleMonthId, monthLabel, nextMonthId } from '../lib/format'
 
 export const SCHEMA_VERSION = 1
@@ -213,4 +213,54 @@ export function setCutPct(d: AppData, key: string, pct: number): AppData {
 /** Sadqa given out of the pot: reduces the pot, never counted as spending. */
 export function addSadqaGiven(d: AppData, monthId: string, amount: number): AppData {
   return updateMonth(d, monthId, (m) => ({ ...m, sadqaGiven: Math.round((m.sadqaGiven + amount) * 100) / 100 }))
+}
+
+// ---------- savings and investments ----------
+
+/** Adds or updates a savings account and its balance for one month. */
+export function saveSavings(d: AppData, monthId: string, input: { id?: string; name: string; balance: number; alreadyHad: number }): AppData {
+  const list = d.savingsAccounts ?? []
+  const id = input.id ?? uid()
+  const row = { id, name: input.name.trim(), alreadyHad: input.alreadyHad }
+  const savingsAccounts: SavingsAccount[] = list.some((a) => a.id === id)
+    ? list.map((a) => (a.id === id ? { ...a, ...row } : a))
+    : [...list, { ...row, order: Math.max(-1, ...list.map((a) => a.order)) + 1 }]
+  return updateMonth({ ...d, savingsAccounts }, monthId, (m) => ({ ...m, savings: { ...m.savings, [id]: input.balance } }))
+}
+
+export function saveFund(d: AppData, input: { id?: string; name: string; keywords: string[]; unlogged: number }): AppData {
+  const list = d.funds ?? []
+  const id = input.id ?? uid()
+  const row = { id, name: input.name.trim(), keywords: input.keywords.map((k) => k.trim()).filter(Boolean), unlogged: input.unlogged }
+  const funds: InvestFund[] = list.some((f) => f.id === id)
+    ? list.map((f) => (f.id === id ? { ...f, ...row } : f))
+    : [...list, { ...row, order: Math.max(-1, ...list.map((f) => f.order)) + 1 }]
+  return { ...d, funds }
+}
+
+/** A small file that adds savings and funds to the data on the phone, leaving everything else alone. */
+export interface SavingsAddOn {
+  kind: 'budget-savings'
+  savingsAccounts: SavingsAccount[]
+  funds: InvestFund[]
+  savings: Record<string, Record<string, number>> // monthId -> accountId -> balance
+}
+
+export function parseAddOn(text: string): SavingsAddOn | null {
+  try {
+    const o = JSON.parse(text) as SavingsAddOn
+    return o?.kind === 'budget-savings' && Array.isArray(o.savingsAccounts) && Array.isArray(o.funds) && !!o.savings ? o : null
+  } catch {
+    return null
+  }
+}
+
+export function applyAddOn(d: AppData, a: SavingsAddOn): AppData {
+  const merge = <T extends { id: string }>(old: T[] | undefined, add: T[]) => [...(old ?? []).filter((x) => !add.some((y) => y.id === x.id)), ...add]
+  return {
+    ...d,
+    savingsAccounts: merge(d.savingsAccounts, a.savingsAccounts),
+    funds: merge(d.funds, a.funds),
+    months: d.months.map((m) => (a.savings[m.id] ? { ...m, savings: { ...m.savings, ...a.savings[m.id] } } : m)),
+  }
 }

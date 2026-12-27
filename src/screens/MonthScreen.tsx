@@ -231,6 +231,7 @@ export function MonthScreen({ monthId, setMonthId, goBackup, unlocked, setUnlock
           <Row label="− Paid from bank" value={r.paidFromBank} />
           <Row label="− Last card bill" value={r.lastCardBill} />
           {(r.parked !== 0 || r.parkedFromLast !== 0) && <Row label="± Received, counting later" value={r.parked - r.parkedFromLast} />}
+          {r.movedToSavings !== 0 && <Row label={r.movedToSavings > 0 ? '− Moved to savings' : '+ Taken from savings'} value={-r.movedToSavings} />}
           <Row label="Expected in bank" value={r.expectedInBank} total />
           <Row label="Actual in bank" value={r.bankTotal} />
           <Row label="Difference" value={r.difference} total signed

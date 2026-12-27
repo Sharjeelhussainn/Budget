@@ -1,4 +1,5 @@
 import { computeCardQueue } from './card'
+import { computeSavings } from './savings'
 import type { AppData, Entry, Month } from './types'
 
 export interface Warning {
@@ -55,6 +56,8 @@ export interface MonthResult {
   lastCardBill: number
   expectedInBank: number
   difference: number
+  savingsTotal: number
+  movedToSavings: number // already taken out of expectedInBank
   parked: number // in the bank but counted later
   parkedFromLast: number // parked last month, to be counted this month
   warnings: Warning[]
@@ -80,6 +83,7 @@ export function computeAll(data: AppData): Computed {
   for (const k in entriesByMonth) entriesByMonth[k].sort((a, b) => a.seq - b.seq)
 
   const card = computeCardQueue(months, data.entries, settings)
+  const savings = computeSavings(data, months)
   const catById = new Map(categories.map((c) => [c.id, c]))
   const fuelCat = categories.find((c) => c.role === 'fuel')?.id
   const reconStart = months.find((m) => m.id === settings.reconStartMonthId)?.seq ?? 0
@@ -143,8 +147,9 @@ export function computeAll(data: AppData): Computed {
     const lastCardBill = -billPaid
     const parked = month.parked ?? 0
     const parkedFromLast = prevMonth?.parked ?? 0
+    const { total: savingsTotal, moved: movedToSavings } = savings[month.id]
     // parked money is already in the bank: add it while parked, take it back out of last month's balance once released
-    const expectedInBank = bankLastMonth + moneyIn + paidFromBank + lastCardBill + parked - parkedFromLast
+    const expectedInBank = bankLastMonth + moneyIn + paidFromBank + lastCardBill + parked - parkedFromLast - movedToSavings
     const difference = bankTotal - expectedInBank
 
     const haveNowFromBalances = bankTotal !== 0
@@ -162,7 +167,7 @@ export function computeAll(data: AppData): Computed {
       month, fuelCard, totalIncome, sadqa, moneyToUse, categoryTotals, totalSpending, investGroup, loanGroup,
       totalSavedLoans, check, leftAfterSpending, cashLeft, cashView, moneyAfterCard, spentNow, left, unpaidFromLast, cardSpend, billPaid, totalCardDue,
       cardEntriesTotal, fuelUsed, fuelLeft, potFromLast, potAdded, potNow, bankTotal, freeMoney, bankLastMonth,
-      moneyIn, paidFromBank, lastCardBill, expectedInBank, difference, parked, parkedFromLast, haveNow, haveNowFromBalances, warnings,
+      moneyIn, paidFromBank, lastCardBill, expectedInBank, difference, savingsTotal, movedToSavings, parked, parkedFromLast, haveNow, haveNowFromBalances, warnings,
     })
   })
 

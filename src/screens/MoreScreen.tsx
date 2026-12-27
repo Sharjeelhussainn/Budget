@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { ChevronRight, Copy, Download, Lightbulb, Upload } from 'lucide-react'
+import { ChevronRight, Copy, Download, Lightbulb, PiggyBank, Upload } from 'lucide-react'
 import { AdvisorScreen } from './AdvisorScreen'
+import { SavingsScreen } from './SavingsScreen'
 import type { AppData } from '../engine/types'
 import { fmt, fmtPct } from '../lib/format'
-import { exportJSON, freshData, parseBackup } from '../store/actions'
+import { applyAddOn, exportJSON, freshData, parseAddOn, parseBackup, type SavingsAddOn } from '../store/actions'
 import { useApp } from '../store/AppContext'
 import { storageOk } from '../store/storage'
 import { NumberSheet } from '../ui/Pickers'
@@ -38,7 +39,7 @@ export const inPreviewFrame = (() => {
   }
 })()
 
-export function ImportButton({ onData, label = 'Import backup', primary }: { onData: (d: AppData) => void; label?: string; primary?: boolean }) {
+export function ImportButton({ onData, onAddOn, label = 'Import backup', primary }: { onData: (d: AppData) => void; onAddOn?: (a: SavingsAddOn) => void; label?: string; primary?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
   const [err, setErr] = useState('')
   const Btn = primary ? PrimaryButton : SecondaryButton
@@ -49,7 +50,11 @@ export function ImportButton({ onData, label = 'Import backup', primary }: { onD
         e.target.value = ''
         if (!f) return
         try {
-          onData(parseBackup(await f.text()))
+          const text = await f.text()
+          const addOn = parseAddOn(text)
+          if (addOn && !onAddOn) throw new Error('Restore your backup first, then load this savings file from More.')
+          if (addOn) onAddOn!(addOn)
+          else onData(parseBackup(text))
           setErr('')
         } catch (x) {
           setErr((x as Error).message)
@@ -62,15 +67,17 @@ export function ImportButton({ onData, label = 'Import backup', primary }: { onD
 }
 
 export function MoreScreen() {
-  const [page, setPage] = useState<'menu' | 'advisor'>('menu')
+  const [page, setPage] = useState<'menu' | 'advisor' | 'savings'>('menu')
   if (page === 'advisor') return <AdvisorScreen onBack={() => setPage('menu')} />
-  return <MoreMenu openAdvisor={() => setPage('advisor')} />
+  if (page === 'savings') return <SavingsScreen onBack={() => setPage('menu')} />
+  return <MoreMenu openAdvisor={() => setPage('advisor')} openSavings={() => setPage('savings')} />
 }
 
-function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
+function MoreMenu({ openAdvisor, openSavings }: { openAdvisor: () => void; openSavings: () => void }) {
   const { data, update, replace } = useApp()
   const [msg, setMsg] = useState('')
   const [pending, setPending] = useState<AppData | null>(null)
+  const [addOn, setAddOn] = useState<SavingsAddOn | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const [edit, setEdit] = useState<null | 'sadqa' | 'fuel' | 'recon'>(null)
   const s = data.settings
@@ -100,7 +107,11 @@ function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
       <h1 className="mt-2 text-[24px] font-extrabold">More</h1>
       {inPreviewFrame && <p className="mt-2 rounded-lg bg-soft px-3 py-2 text-[13px] text-accent">This is a preview. Data you add here stays in this preview only.</p>}
 
-      <button onClick={openAdvisor} className="mt-4 flex w-full items-center justify-between rounded-xl border border-line-strong px-3 py-3 text-left active:bg-soft">
+      <button onClick={openSavings} className="mt-4 flex w-full items-center justify-between rounded-xl border border-line-strong px-3 py-3 text-left active:bg-soft">
+        <span className="flex items-center gap-3"><PiggyBank size={20} className="text-accent" /><span><span className="block text-[15px] font-semibold">Savings and investments</span><span className="block text-[12px] text-muted">Money kept apart from your spending money</span></span></span>
+        <ChevronRight size={18} className="text-muted" />
+      </button>
+      <button onClick={openAdvisor} className="mt-2 flex w-full items-center justify-between rounded-xl border border-line-strong px-3 py-3 text-left active:bg-soft">
         <span className="flex items-center gap-3"><Lightbulb size={20} className="text-accent" /><span><span className="block text-[15px] font-semibold">Advisor</span><span className="block text-[12px] text-muted">Why you're short and what to change</span></span></span>
         <ChevronRight size={18} className="text-muted" />
       </button>
@@ -115,7 +126,7 @@ function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
         {inPreviewFrame
           ? <PrimaryButton className="flex items-center justify-center gap-2" onClick={doCopy}><Copy size={17} />Copy backup</PrimaryButton>
           : <PrimaryButton className="flex items-center justify-center gap-2" onClick={doExport}><Download size={17} />Save backup file</PrimaryButton>}
-        <ImportButton onData={setPending} label="Restore from backup" />
+        <ImportButton onData={setPending} onAddOn={setAddOn} label="Restore from backup" />
         {msg && <p className="text-[13px] text-good">{msg}</p>}
       </div>
 
@@ -141,6 +152,11 @@ function MoreMenu({ openAdvisor }: { openAdvisor: () => void }) {
         <p className="text-[14px] leading-relaxed">
           This replaces everything on this phone with the backup ({pending?.months.length} months, {pending?.entries.length} entries). It can't be undone, so save a backup of the current data first if you need it.
         </p>
+      </Sheet>
+      <Sheet open={!!addOn} onClose={() => setAddOn(null)} title="Add savings and investments?"
+        footer={<div className="flex gap-2"><SecondaryButton className="flex-1" onClick={() => setAddOn(null)}>Cancel</SecondaryButton>
+          <PrimaryButton className="flex-1" onClick={() => { if (addOn) update((d) => applyAddOn(d, addOn)); setAddOn(null); setMsg('Savings and investments added') }}>Add to my data</PrimaryButton></div>}>
+        <p className="text-[14px] leading-relaxed">This adds {addOn?.savingsAccounts.length} savings accounts and {addOn?.funds.length} investment funds. Your expenses and everything else on this phone stay as they are.</p>
       </Sheet>
       <Sheet open={confirmReset} onClose={() => setConfirmReset(false)} title="Delete all data?"
         footer={<div className="flex gap-2"><SecondaryButton className="flex-1" onClick={() => setConfirmReset(false)}>Cancel</SecondaryButton>

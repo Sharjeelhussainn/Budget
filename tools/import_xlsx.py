@@ -5,7 +5,7 @@ Writes <out_dir>/seed.json (app data, importable backup) and <out_dir>/expected.
 (the sheet's own cached results, used by the unit tests).
 Personal data: keep <out_dir> out of git and out of the deployed app.
 """
-import json, re, sys, datetime
+import json, os, re, sys, datetime
 import openpyxl
 from openpyxl.worksheet.formula import ArrayFormula
 
@@ -92,6 +92,14 @@ _acc_rows = list(range(find(_O, "Bank") + 1, find(_O, "Total")))
 accounts = [{"id": slug(dec[f"O{r}"].value), "name": dec[f"O{r}"].value, "order": i, "archived": False}
             for i, r in enumerate(_acc_rows)]
 
+# accounts that older months used but the latest month no longer lists: keep them, archived, so history still shows them
+for _lbl in month_sheets:
+    _o = label_rows(wv[_lbl], "O")
+    for r in range(find(_o, "Bank") + 1, find(_o, "Total")):
+        _n = wv[_lbl][f"O{r}"].value
+        if _n and slug(_n) not in {a["id"] for a in accounts}:
+            accounts.append({"id": slug(_n), "name": _n, "order": len(accounts), "archived": True})
+
 PAID = {"Cash/Bank": "cash", "Credit card": "card", "Fuel card": "fuel"}
 
 # ---------- Months + entries ----------
@@ -164,6 +172,9 @@ for seq, label in enumerate(month_sheets):
         month["parked"] = num(v[cO("Received, counting later")].value)
     if "Card owed at month end" in O and v[cO("Card owed at month end")].value is not None:
         month["cardOwedAtEnd"] = num(v[cO("Card owed at month end")].value)
+    if any(k.startswith("Savings Accounts") for k in O):
+        month["savings"] = {slug(f[f"O{r}"].value): num(v[f"P{r}"].value)
+                            for r in range(find(O, "Account") + 1, find(O, "Total savings")) if f[f"O{r}"].value}
     months.append(month)
 
     # expected (cached) values, keyed by the original cell names the tests use
@@ -172,7 +183,7 @@ for seq, label in enumerate(month_sheets):
         "C35": cB("Total spending"), "C41": cB("Total saved / loans"), "C42": cB("Check", startswith=True),
         "C47": cB("Left after spending"), "C50": cB("Cash left"),
         "C53": cB("Bank last month"), "C54": cB("Money in"), "C55": cB("− Paid from bank"), "C56": cB("− Last card bill"),
-        "C57": cB("Expected in bank"), "C58": cB("Actual in bank"), "C59": cB("Difference"),
+        "C57": cB("Expected in bank"), "C58": cB("Actual in bank", startswith=True), "C59": cB("Difference"),
         "P5": cO("Unpaid from last months"), "P6": cO("Card spend this month"), "P7": cO("Bill paid this month"),
         "P10": cO("Total card bill due"), "P13": cO("Allowance"), "P14": cO("Used"), "P15": cO("Left on card"),
         "P19": cO("From last month"), "P20": cO("Added"), "P22": cO("Pot now"), "P33": cO("Total"), "P35": cO("Free money"),
@@ -228,14 +239,36 @@ advisor = {"debtPaybackMonths": 6, "cuts": [
     {"key": "personal", "label": "Trim personal expenses a little", "categoryIds": ["personal-expenses"], "pct": 0.10},
 ]}
 
+# ---------- Savings accounts and funds (sheet layout from Jan '27) ----------
+# <out_dir>/already_had.json (optional): {account id: amount held before the first recorded month}
+savings_accounts, funds = [], []
+if months[-1].get("savings"):
+    _hp = os.path.join(OUT, "already_had.json")
+    _had = json.load(open(_hp)) if os.path.exists(_hp) else {}
+    for i, r in enumerate(range(find(_O, "Account") + 1, find(_O, "Total savings"))):
+        savings_accounts.append({"id": slug(dec[f"O{r}"].value), "name": dec[f"O{r}"].value, "order": i,
+                                 "alreadyHad": _had.get(slug(dec[f"O{r}"].value), 0)})
+    for i, r in enumerate(range(find(_O, "Fund") + 1, find(_O, "Total invested"))):
+        keys = [str(dec[f"{c}{r}"].value) for c in ("AC", "AD") if dec[f"{c}{r}"].value]
+        if not keys:
+            continue  # "Other" = whatever matches no fund
+        logged = sum(e["amount"] for e in entries if e["categoryId"] == "investments"
+                     and any(k.lower() in e["item"].lower() for k in keys))
+        funds.append({"id": slug(dec[f"O{r}"].value), "name": dec[f"O{r}"].value, "order": i, "keywords": keys,
+                      "unlogged": round(num(dec[f"P{r}"].value) - logged, 2)})
+    json.dump({"kind": "budget-savings", "savingsAccounts": savings_accounts, "funds": funds,
+               "savings": {m["id"]: m["savings"] for m in months if m.get("savings")}},
+              open(f"{OUT}/savings_addon.json", "w"), indent=1, ensure_ascii=False)
+
 seed = {"schemaVersion": 1, "exportedAt": datetime.datetime.now().isoformat(timespec="seconds"),
-        "settings": settings, "categories": categories, "accounts": accounts, "months": months,
+        "settings": settings, "categories": categories, "accounts": accounts, "savingsAccounts": savings_accounts, "funds": funds, "months": months,
         "entries": entries, "debts": debts, "plan": plan, "advisor": advisor}
 
 # ---------- Expected: dashboard, plan, debts, advisor ----------
 dv = wv["Dashboard"]
 dash_rows = {dv[f"B{r}"].value: r for r in range(5, 48) if dv[f"B{r}"].value}
-expected_dash = {lbl: {"total": dv[f"R{r}"].value, "avg": dv[f"S{r}"].value} for lbl, r in dash_rows.items()}
+_tc, _ac = [next(c.column_letter for c in dv[4] if c.value == h) for h in ("Total", "Avg per month")]
+expected_dash = {lbl: {"total": dv[f"{_tc}{r}"].value, "avg": dv[f"{_ac}{r}"].value} for lbl, r in dash_rows.items()}
 expected_plan = {
     "budgets": {k: num(bp_v[c].value) for k, c in [("needs", "D6"), ("fun", "D7"), ("invest", "D8"), ("savings", "D9")]},
     "yourTotals": {"needs": num(bp_v["E6"].value), "fun": num(bp_v["E7"].value)},

@@ -47,6 +47,24 @@ export interface Account {
   archived: boolean
 }
 
+/** Money kept apart from spending money. Counted in the bank check, never in Money you have. */
+export interface SavingsAccount {
+  id: string
+  name: string
+  order: number
+  /** Part of the first recorded balance that was there before tracking began, so it isn't treated as moved from the bank. */
+  alreadyHad: number
+}
+
+/** Running total of what has been put into a fund: matching Investments expenses + anything never logged. */
+export interface InvestFund {
+  id: string
+  name: string
+  order: number
+  keywords: string[] // matched against expense names, any case
+  unlogged: number
+}
+
 export interface Month {
   id: string // '2026-12'
   label: string // "Dec '26"
@@ -60,6 +78,8 @@ export interface Month {
   sadqaPotOpeningOverride?: number
   card: { statement?: number; statementPaid: boolean; billPaidOverride?: number }
   balances: Record<string, number>
+  /** Savings account balances. An account missing here keeps last month's balance. */
+  savings?: Record<string, number>
   bankLastMonthOverride?: number
   /** Money already in the bank that you'll count later (e.g. carpool or a dividend received after the 25th). */
   parked?: number
@@ -120,6 +140,8 @@ export interface AppData {
   settings: Settings
   categories: Category[]
   accounts: Account[]
+  savingsAccounts?: SavingsAccount[]
+  funds?: InvestFund[]
   months: Month[]
   entries: Entry[]
   debts: DebtEntry[]
